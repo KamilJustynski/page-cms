@@ -50,6 +50,26 @@ export const updateBlockSchema = z
   ])
   .meta({ id: "UpdateBlockInput" });
 
+// Kształt bloku w odpowiedzi API (opisuje wiersz z tabeli `blocks`).
+// Wspólne pola są w bazie, a `type` + `data` są takie jak w `createBlockSchema`.
+const blockBaseSchema = z.object({
+  id: z.uuid(),
+  pageId: z.uuid(),
+  position: z.int(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const blockSchema = z
+  .discriminatedUnion("type", [
+    blockBaseSchema.extend({ type: z.literal("hero"), data: heroDataSchema }),
+    blockBaseSchema.extend({
+      type: z.literal("richText"),
+      data: richTextDataSchema,
+    }),
+  ])
+  .meta({ id: "Block" });
+
 export type HeroData = z.infer<typeof heroDataSchema>;
 export type RichTextData = z.infer<typeof richTextDataSchema>;
 export type CreateBlockInput = z.infer<typeof createBlockSchema>;
