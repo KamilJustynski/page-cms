@@ -6,6 +6,7 @@ import { loginSchema } from "@/lib/validation/auth";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
+  pages: { signIn: "/login" },
 
   providers: [
     Credentials({

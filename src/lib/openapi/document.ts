@@ -29,7 +29,7 @@ export const openApiDocument = createDocument({
         type: "apiKey",
         in: "cookie",
         name: "authjs.session-token",
-        description: "Session cookie set after signing in at /api/auth/signin",
+        description: "Session cookie set after signing in at /login",
       },
     },
   },
