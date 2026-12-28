@@ -20,6 +20,16 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Type checking
+
+Run the TypeScript compiler without emitting files to check the whole project for type errors:
+
+```bash
+npm run typecheck
+```
+
+The script runs `tsc --noEmit` using the settings from `tsconfig.json`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
