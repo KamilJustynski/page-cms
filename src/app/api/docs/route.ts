@@ -10,8 +10,8 @@ export async function GET(request: Request) {
   const session = await auth();
 
   if (!session) {
-    const signInUrl = new URL("/api/auth/signin", request.url);
-    signInUrl.searchParams.set("callbackUrl", request.url);
+    const signInUrl = new URL("/login", request.url);
+    signInUrl.searchParams.set("callbackUrl", "/api/docs");
     return Response.redirect(signInUrl);
   }
 
