@@ -1,6 +1,8 @@
 import * as z from "zod";
 import { pageParamsSchema } from "./page";
 
+const imageSchema = z.union([z.url(), z.string().startsWith("/")]);
+
 export const heroDataSchema = z
   .object({
     title: z
@@ -13,7 +15,7 @@ export const heroDataSchema = z
       .trim()
       .min(1, "Text is required")
       .max(300, "Text must be at most 300 characters"),
-    image: z.union([z.url(), z.string().startsWith("/")]).optional(),
+    image: imageSchema.optional(),
   })
   .meta({ id: "HeroData" });
 
@@ -36,6 +38,8 @@ export const updateBlockSchema = z
       type: z.literal("hero"),
       data: heroDataSchema
         .partial()
+        // `null` usuwa obrazek, pominięcie pola zostawia go bez zmian.
+        .extend({ image: imageSchema.nullable().optional() })
         .refine((data) => Object.keys(data).length > 0, {
           message: "At least one field must be provided for update",
         }),

@@ -50,10 +50,13 @@ export async function patchBlock(
     throw new BlockTypeMismatchError(existing.type, updates.type);
   }
 
-  const merged = {
-    ...(existing.data as Record<string, unknown>),
-    ...updates.data,
-  };
+  // `null` w aktualizacji oznacza usunięcie pola, więc nie trafia do bazy.
+  const merged = Object.fromEntries(
+    Object.entries({
+      ...(existing.data as Prisma.JsonObject),
+      ...updates.data,
+    }).filter(([, value]) => value !== null),
+  );
 
   try {
     return await prisma.block.update({
