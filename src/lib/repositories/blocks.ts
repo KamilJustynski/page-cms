@@ -39,10 +39,11 @@ export async function createBlock(
 }
 
 export async function patchBlock(
+  pageId: string,
   id: string,
   updates: UpdateBlockInput,
 ): Promise<Block | null> {
-  const existing = await prisma.block.findUnique({ where: { id } });
+  const existing = await prisma.block.findFirst({ where: { id, pageId } });
   if (!existing) return null;
 
   if (existing.type !== updates.type) {
@@ -56,7 +57,7 @@ export async function patchBlock(
 
   try {
     return await prisma.block.update({
-      where: { id },
+      where: { id, pageId },
       data: { data: merged },
     });
   } catch (error) {

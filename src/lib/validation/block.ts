@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { pageParamsSchema } from "./page";
 
 export const heroDataSchema = z
   .object({
@@ -69,6 +70,10 @@ export const blockSchema = z
     }),
   ])
   .meta({ id: "Block" });
+
+export const blockParamsSchema = pageParamsSchema.extend({
+  blockId: z.uuid("Block id must be a valid UUID"),
+});
 
 export type HeroData = z.infer<typeof heroDataSchema>;
 export type RichTextData = z.infer<typeof richTextDataSchema>;

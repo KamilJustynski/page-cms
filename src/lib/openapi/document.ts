@@ -6,7 +6,12 @@ import {
   pageParamsSchema,
   updatePageSchema,
 } from "@/lib/validation/page";
-import { blockSchema, createBlockSchema } from "@/lib/validation/block";
+import {
+  blockParamsSchema,
+  blockSchema,
+  createBlockSchema,
+  updateBlockSchema,
+} from "@/lib/validation/block";
 import * as z from "zod";
 
 export const openApiDocument = createDocument({
@@ -273,6 +278,59 @@ export const openApiDocument = createDocument({
           },
           "404": {
             description: "No page with this id",
+            content: {
+              "application/problem+json": { schema: problemSchema },
+            },
+          },
+          "500": {
+            description: "Unexpected server error",
+            content: {
+              "application/problem+json": { schema: problemSchema },
+            },
+          },
+        },
+      },
+    },
+    "/api/v1/pages/{id}/blocks/{blockId}": {
+      patch: {
+        summary: "Update the content of a block",
+        security: [{ sessionCookie: [] }],
+        requestParams: {
+          path: blockParamsSchema,
+        },
+        requestBody: {
+          content: {
+            "application/json": { schema: updateBlockSchema },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Block updated",
+            content: {
+              "application/json": { schema: blockSchema },
+            },
+          },
+          "400": {
+            description:
+              "Invalid page or block id, invalid JSON or validation failed",
+            content: {
+              "application/problem+json": { schema: problemSchema },
+            },
+          },
+          "401": {
+            description: "Unauthorized",
+            content: {
+              "application/problem+json": { schema: problemSchema },
+            },
+          },
+          "404": {
+            description: "No block with this id on this page",
+            content: {
+              "application/problem+json": { schema: problemSchema },
+            },
+          },
+          "409": {
+            description: "The block has a different type",
             content: {
               "application/problem+json": { schema: problemSchema },
             },
