@@ -1,4 +1,4 @@
-import { patchBlock } from "@/lib/repositories/blocks";
+import { deleteBlock, patchBlock } from "@/lib/repositories/blocks";
 import {
   errorProblem,
   notFoundProblem,
@@ -31,5 +31,27 @@ export async function PATCH(
     return Response.json(updatedBlock);
   } catch (error) {
     return errorProblem(error, "Failed to update block");
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ id: string; blockId: string }> },
+) {
+  try {
+    const denied = await requireAuth();
+    if (denied) return denied;
+
+    const parsedParams = blockParamsSchema.safeParse(await params);
+    if (!parsedParams.success) return validationProblem(parsedParams.error);
+    const { id, blockId } = parsedParams.data;
+
+    const deletedBlock = await deleteBlock(id, blockId);
+
+    if (!deletedBlock) return notFoundProblem("Block", blockId);
+
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    return errorProblem(error, "Failed to delete block");
   }
 }

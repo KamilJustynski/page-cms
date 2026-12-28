@@ -343,6 +343,42 @@ export const openApiDocument = createDocument({
           },
         },
       },
+      delete: {
+        summary: "Delete a block",
+        security: [{ sessionCookie: [] }],
+        requestParams: {
+          path: blockParamsSchema,
+        },
+        responses: {
+          "204": {
+            description: "Block deleted",
+          },
+          "400": {
+            description: "Invalid page or block id",
+            content: {
+              "application/problem+json": { schema: problemSchema },
+            },
+          },
+          "401": {
+            description: "Unauthorized",
+            content: {
+              "application/problem+json": { schema: problemSchema },
+            },
+          },
+          "404": {
+            description: "No block with this id on this page",
+            content: {
+              "application/problem+json": { schema: problemSchema },
+            },
+          },
+          "500": {
+            description: "Unexpected server error",
+            content: {
+              "application/problem+json": { schema: problemSchema },
+            },
+          },
+        },
+      },
     },
   },
 });

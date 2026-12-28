@@ -68,9 +68,12 @@ export async function patchBlock(
   }
 }
 
-export async function deleteBlock(id: string): Promise<boolean> {
+export async function deleteBlock(
+  pageId: string,
+  id: string,
+): Promise<boolean> {
   try {
-    await prisma.block.delete({ where: { id } });
+    await prisma.block.delete({ where: { id, pageId } });
     return true;
   } catch (error) {
     if (
