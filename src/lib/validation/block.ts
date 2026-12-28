@@ -51,6 +51,12 @@ export const updateBlockSchema = z
   ])
   .meta({ id: "UpdateBlockInput" });
 
+export const reorderBlocksSchema = z
+  .object({
+    blockIds: z.array(z.uuid("Block id must be a valid UUID").toLowerCase()),
+  })
+  .meta({ id: "ReorderBlocksInput" });
+
 // Kształt bloku w odpowiedzi API (opisuje wiersz z tabeli `blocks`).
 // Wspólne pola są w bazie, a `type` + `data` są takie jak w `createBlockSchema`.
 const blockBaseSchema = z.object({

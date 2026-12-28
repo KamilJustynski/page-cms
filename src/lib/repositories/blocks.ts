@@ -91,11 +91,12 @@ export async function reorderBlocks(
   blockIds: string[],
 ): Promise<Block[] | null> {
   return prisma.$transaction(async (tx) => {
-    const page = await tx.page.findUnique({
-      where: { id: pageId },
-      select: { id: true },
-    });
-    if (!page) return null;
+    // Blokada wiersza strony ustawia równoległe zmiany kolejności w kolejkę.
+    // Bez niej dwie transakcje mogłyby się zakleszczyć na wierszach bloków.
+    const pages = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM pages WHERE id = ${pageId}::uuid FOR UPDATE
+    `;
+    if (pages.length === 0) return null;
 
     const existing = await tx.block.findMany({
       where: { pageId },
@@ -115,7 +116,18 @@ export async function reorderBlocks(
     }
 
     for (const [index, id] of blockIds.entries()) {
-      await tx.block.update({ where: { id }, data: { position: index } });
+      try {
+        await tx.block.update({ where: { id }, data: { position: index } });
+      } catch (error) {
+        // Blok usunięty równolegle, już po porównaniu zbiorów.
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === "P2025"
+        ) {
+          throw new BlockOrderMismatchError(pageId);
+        }
+        throw error;
+      }
     }
 
     return tx.block.findMany({

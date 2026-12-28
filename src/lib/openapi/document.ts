@@ -10,6 +10,7 @@ import {
   blockParamsSchema,
   blockSchema,
   createBlockSchema,
+  reorderBlocksSchema,
   updateBlockSchema,
 } from "@/lib/validation/block";
 import * as z from "zod";
@@ -278,6 +279,56 @@ export const openApiDocument = createDocument({
           },
           "404": {
             description: "No page with this id",
+            content: {
+              "application/problem+json": { schema: problemSchema },
+            },
+          },
+          "500": {
+            description: "Unexpected server error",
+            content: {
+              "application/problem+json": { schema: problemSchema },
+            },
+          },
+        },
+      },
+      patch: {
+        summary: "Reorder the blocks of a page",
+        security: [{ sessionCookie: [] }],
+        requestParams: {
+          path: pageParamsSchema,
+        },
+        requestBody: {
+          content: {
+            "application/json": { schema: reorderBlocksSchema },
+          },
+        },
+        responses: {
+          "200": {
+            description: "All blocks of the page in the new order",
+            content: {
+              "application/json": { schema: z.array(blockSchema) },
+            },
+          },
+          "400": {
+            description: "Invalid page id, invalid JSON or validation failed",
+            content: {
+              "application/problem+json": { schema: problemSchema },
+            },
+          },
+          "401": {
+            description: "Unauthorized",
+            content: {
+              "application/problem+json": { schema: problemSchema },
+            },
+          },
+          "404": {
+            description: "No page with this id",
+            content: {
+              "application/problem+json": { schema: problemSchema },
+            },
+          },
+          "409": {
+            description: "The list does not contain every block exactly once",
             content: {
               "application/problem+json": { schema: problemSchema },
             },
