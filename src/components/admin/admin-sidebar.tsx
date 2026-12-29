@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import {
   Sidebar,
   SidebarContent,
@@ -11,11 +11,15 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { isActive, navigation } from "./navigation";
+import { activeItem, siteNavigation, sitesItem } from "./navigation";
 import { GuardedLink } from "./navigation-guard";
 
-export function AdminSidebar() {
+export function AdminSidebar({ showSites }: { showSites: boolean }) {
   const pathname = usePathname();
+  const { siteId } = useParams<{ siteId?: string }>();
+  const siteItems = siteId ? siteNavigation(siteId) : [];
+  const items = [...(showSites ? [sitesItem] : []), ...siteItems];
+  const current = activeItem(items, pathname);
   const { setOpenMobile } = useSidebar();
 
   return (
@@ -35,8 +39,8 @@ export function AdminSidebar() {
         <SidebarGroup>
           <nav aria-label="Główna nawigacja">
             <SidebarMenu>
-              {navigation.map(({ href, label, icon: Icon }) => {
-                const active = isActive(href, pathname);
+              {items.map(({ href, label, icon: Icon }) => {
+                const active = href === current?.href;
 
                 return (
                   <SidebarMenuItem key={href}>

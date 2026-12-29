@@ -33,6 +33,7 @@ export const updatePageSchema = createPageSchema
 export const pageSchema = z
   .object({
     id: z.uuid(),
+    siteId: z.uuid(),
     slug: z.string(),
     title: z.string(),
     status: statusEnum,
@@ -55,6 +56,7 @@ export const problemSchema = z
       "NOT_FOUND",
       "INVALID_DATA",
       "UNAUTHORIZED",
+      "FORBIDDEN",
       "BLOCK_TYPE_MISMATCH",
       "BLOCK_ORDER_MISMATCH",
     ]),

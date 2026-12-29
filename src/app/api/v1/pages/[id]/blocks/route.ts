@@ -17,18 +17,25 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const parsedParams = pageParamsSchema.safeParse(await params);
+  try {
+    const actor = await requireAuth();
+    if (actor instanceof Response) return actor;
 
-  if (!parsedParams.success) return validationProblem(parsedParams.error);
+    const parsedParams = pageParamsSchema.safeParse(await params);
 
-  const { id } = parsedParams.data;
-  const page = await getPageById(id);
+    if (!parsedParams.success) return validationProblem(parsedParams.error);
 
-  if (!page) return notFoundProblem("Page", id);
+    const { id } = parsedParams.data;
+    const page = await getPageById(actor, id);
 
-  const blocks = await listBlocks(id);
+    if (!page) return notFoundProblem("Page", id);
 
-  return Response.json(blocks);
+    const blocks = await listBlocks(actor, id);
+
+    return Response.json(blocks);
+  } catch (error) {
+    return errorProblem(error, "Failed to list blocks");
+  }
 }
 
 export async function POST(
@@ -36,8 +43,8 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const denied = await requireAuth();
-    if (denied) return denied;
+    const actor = await requireAuth();
+    if (actor instanceof Response) return actor;
 
     const parsedParams = pageParamsSchema.safeParse(await params);
     if (!parsedParams.success) return validationProblem(parsedParams.error);
@@ -48,7 +55,7 @@ export async function POST(
 
     if (!parsedBody.success) return validationProblem(parsedBody.error);
 
-    const block = await createBlock(id, parsedBody.data);
+    const block = await createBlock(actor, id, parsedBody.data);
 
     if (!block) return notFoundProblem("Page", id);
 
@@ -68,8 +75,8 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const denied = await requireAuth();
-    if (denied) return denied;
+    const actor = await requireAuth();
+    if (actor instanceof Response) return actor;
 
     const parsedParams = pageParamsSchema.safeParse(await params);
     if (!parsedParams.success) return validationProblem(parsedParams.error);
@@ -80,7 +87,7 @@ export async function PATCH(
 
     if (!parsedBody.success) return validationProblem(parsedBody.error);
 
-    const blocks = await reorderBlocks(id, parsedBody.data.blockIds);
+    const blocks = await reorderBlocks(actor, id, parsedBody.data.blockIds);
 
     if (!blocks) return notFoundProblem("Page", id);
 

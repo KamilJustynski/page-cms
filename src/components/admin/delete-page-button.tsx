@@ -5,7 +5,15 @@ import * as z from "zod";
 import { apiRequest, generalErrorMessage } from "@/lib/http/api-client";
 import { ConfirmDeleteButton } from "./confirm-delete-button";
 
-export function DeletePageButton({ id, title }: { id: string; title: string }) {
+export function DeletePageButton({
+  siteId,
+  id,
+  title,
+}: {
+  siteId: string;
+  id: string;
+  title: string;
+}) {
   const router = useRouter();
 
   async function remove() {
@@ -20,7 +28,7 @@ export function DeletePageButton({ id, title }: { id: string; title: string }) {
       return generalErrorMessage(result.problem);
     }
 
-    router.replace("/admin/pages");
+    router.replace(`/admin/sites/${siteId}/pages`);
     router.refresh();
     return null;
   }

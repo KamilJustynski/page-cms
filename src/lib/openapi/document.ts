@@ -13,6 +13,11 @@ import {
   reorderBlocksSchema,
   updateBlockSchema,
 } from "@/lib/validation/block";
+import {
+  siteInputSchema,
+  siteParamsSchema,
+  siteSchema,
+} from "@/lib/validation/site";
 import * as z from "zod";
 
 export const openApiDocument = createDocument({
@@ -34,9 +39,78 @@ export const openApiDocument = createDocument({
     },
   },
   paths: {
-    "/api/v1/pages": {
+    "/api/v1/sites": {
+      post: {
+        summary: "Create a site (administrator only)",
+        security: [{ sessionCookie: [] }],
+        requestBody: {
+          content: { "application/json": { schema: siteInputSchema } },
+        },
+        responses: {
+          "201": {
+            description: "Site created",
+            content: { "application/json": { schema: siteSchema } },
+          },
+          "400": {
+            description: "Invalid JSON or validation failed",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "401": {
+            description: "Unauthorized",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "403": {
+            description: "Only an administrator can do this",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "500": {
+            description: "Unexpected server error",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+        },
+      },
+    },
+    "/api/v1/sites/{siteId}": {
+      patch: {
+        summary: "Rename a site (administrator only)",
+        security: [{ sessionCookie: [] }],
+        requestParams: { path: siteParamsSchema },
+        requestBody: {
+          content: { "application/json": { schema: siteInputSchema } },
+        },
+        responses: {
+          "200": {
+            description: "Site updated",
+            content: { "application/json": { schema: siteSchema } },
+          },
+          "400": {
+            description: "Invalid site id, invalid JSON or validation failed",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "401": {
+            description: "Unauthorized",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "403": {
+            description: "Only an administrator can do this",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "404": {
+            description: "No site with this id",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "500": {
+            description: "Unexpected server error",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+        },
+      },
+    },
+    "/api/v1/sites/{siteId}/pages": {
       get: {
-        summary: "List all pages",
+        summary: "List pages of a site",
+        security: [{ sessionCookie: [] }],
+        requestParams: { path: siteParamsSchema },
         responses: {
           "200": {
             description: "List of pages",
@@ -46,10 +120,27 @@ export const openApiDocument = createDocument({
               },
             },
           },
+          "400": {
+            description: "Invalid site id",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "401": {
+            description: "Unauthorized",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "404": {
+            description: "No accessible site with this id",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "500": {
+            description: "Unexpected server error",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
         },
       },
       post: {
         summary: "Create a page",
+        requestParams: { path: siteParamsSchema },
         security: [{ sessionCookie: [] }],
         requestBody: {
           content: {
@@ -71,7 +162,7 @@ export const openApiDocument = createDocument({
             },
           },
           "400": {
-            description: "Invalid JSON or validation failed",
+            description: "Invalid site id, invalid JSON or validation failed",
             content: {
               "application/problem+json": { schema: problemSchema },
             },
@@ -82,8 +173,12 @@ export const openApiDocument = createDocument({
               "application/problem+json": { schema: problemSchema },
             },
           },
+          "404": {
+            description: "No accessible site with this id",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
           "409": {
-            description: "A page with this slug already exists",
+            description: "This site already has a page with this slug",
             content: {
               "application/problem+json": { schema: problemSchema },
             },
@@ -100,10 +195,19 @@ export const openApiDocument = createDocument({
     "/api/v1/pages/{id}": {
       get: {
         summary: "Get a page by id",
+        security: [{ sessionCookie: [] }],
         requestParams: {
           path: pageParamsSchema,
         },
         responses: {
+          "401": {
+            description: "Unauthorized",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "500": {
+            description: "Unexpected server error",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
           "200": {
             description: "The page",
             content: {
@@ -219,10 +323,19 @@ export const openApiDocument = createDocument({
     "/api/v1/pages/{id}/blocks": {
       get: {
         summary: "List blocks of a page",
+        security: [{ sessionCookie: [] }],
         requestParams: {
           path: pageParamsSchema,
         },
         responses: {
+          "401": {
+            description: "Unauthorized",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "500": {
+            description: "Unexpected server error",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
           "200": {
             description: "Blocks of the page, ordered by position",
             content: {

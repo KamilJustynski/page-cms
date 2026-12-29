@@ -12,10 +12,10 @@ export const metadata: Metadata = { title: "Edycja strony – Page CMS" };
 
 export default async function EditPagePage({
   params,
-}: PageProps<"/admin/pages/[id]">) {
-  const { id } = await params;
-  const page = await requireAdminPage(id);
-  const blocks = await listBlocks(id);
+}: PageProps<"/admin/sites/[siteId]/pages/[id]">) {
+  const { siteId, id } = await params;
+  const { actor, page } = await requireAdminPage(siteId, id);
+  const blocks = await listBlocks(actor, id);
 
   return (
     <>
@@ -25,7 +25,7 @@ export default async function EditPagePage({
         </h1>
         <StatusBadge status={page.status} />
         <GuardedLink
-          href={`/admin/pages/${id}/settings`}
+          href={`/admin/sites/${siteId}/pages/${id}/settings`}
           className={cn(
             buttonVariants({ variant: "outline", size: "lg" }),
             "ml-auto",

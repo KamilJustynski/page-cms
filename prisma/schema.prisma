@@ -14,14 +14,40 @@ datasource db {
 
 model Page {
   id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  slug      String     @unique
+  siteId    String     @map("site_id") @db.Uuid
+  slug      String
   title     String
   status    PageStatus @default(draft)
   createdAt DateTime   @default(now()) @db.Timestamptz(6) @map("created_at")
   updatedAt DateTime   @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  site      Site       @relation(fields: [siteId], references: [id], onDelete: Restrict)
   blocks    Block[]
 
+  @@unique([siteId, slug])
   @@map("pages")
+}
+
+model Site {
+  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  createdAt DateTime     @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt DateTime     @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  pages     Page[]
+  members   SiteMember[]
+
+  @@map("sites")
+}
+
+// Które witryny może edytować klient. Administrator widzi wszystkie bez wpisu.
+model SiteMember {
+  siteId String @map("site_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  site   Site   @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([siteId, userId])
+  @@index([userId])
+  @@map("site_members")
 }
 
 enum PageStatus {
@@ -36,10 +62,20 @@ model User {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email        String   @unique
   passwordHash String   @map("password_hash")
+  role         UserRole @default(client)
   createdAt    DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
   updatedAt    DateTime @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
 
+  memberships SiteMember[]
+
   @@map("users")
+}
+
+enum UserRole {
+  admin
+  client
+
+  @@map("user_role")
 }
 
 model Block {

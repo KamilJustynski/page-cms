@@ -12,8 +12,8 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string; blockId: string }> },
 ) {
   try {
-    const denied = await requireAuth();
-    if (denied) return denied;
+    const actor = await requireAuth();
+    if (actor instanceof Response) return actor;
 
     const parsedParams = blockParamsSchema.safeParse(await params);
     if (!parsedParams.success) return validationProblem(parsedParams.error);
@@ -24,7 +24,7 @@ export async function PATCH(
 
     if (!parsedBody.success) return validationProblem(parsedBody.error);
 
-    const updatedBlock = await patchBlock(id, blockId, parsedBody.data);
+    const updatedBlock = await patchBlock(actor, id, blockId, parsedBody.data);
 
     if (!updatedBlock) return notFoundProblem("Block", blockId);
 
@@ -39,14 +39,14 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string; blockId: string }> },
 ) {
   try {
-    const denied = await requireAuth();
-    if (denied) return denied;
+    const actor = await requireAuth();
+    if (actor instanceof Response) return actor;
 
     const parsedParams = blockParamsSchema.safeParse(await params);
     if (!parsedParams.success) return validationProblem(parsedParams.error);
     const { id, blockId } = parsedParams.data;
 
-    const deletedBlock = await deleteBlock(id, blockId);
+    const deletedBlock = await deleteBlock(actor, id, blockId);
 
     if (!deletedBlock) return notFoundProblem("Block", blockId);
 

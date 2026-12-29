@@ -47,7 +47,10 @@ function validationErrors(error: z.ZodError): Errors {
   return errors;
 }
 
-function problemErrors(problem: ProblemSchema | null): Errors {
+function problemErrors(
+  problem: ProblemSchema | null,
+  notFound?: string,
+): Errors {
   switch (problem?.code) {
     case "SLUG_CONFLICT":
       return { slug: "Ten adres ma już inna strona. Wybierz inny." };
@@ -56,13 +59,20 @@ function problemErrors(problem: ProblemSchema | null): Errors {
         slug: "Strona została w międzyczasie opublikowana. Odśwież widok.",
       };
     default:
-      return { form: generalErrorMessage(problem) };
+      return { form: generalErrorMessage(problem, notFound) };
   }
 }
 
 // Bez `page` tworzy nową stronę, z `page` zmienia istniejącą.
-export function PageForm({ page }: { page?: PageValues & { id: string } }) {
+export function PageForm({
+  siteId,
+  page,
+}: {
+  siteId: string;
+  page?: PageValues & { id: string };
+}) {
   const router = useRouter();
+  const pagesPath = `/admin/sites/${siteId}/pages`;
   const saved: PageValues = page ?? emptyPage;
   const [values, setValues] = useState(saved);
   const [slugEdited, setSlugEdited] = useState(false);
@@ -104,7 +114,7 @@ export function PageForm({ page }: { page?: PageValues & { id: string } }) {
     };
 
     if (page && Object.keys(changes).length === 0) {
-      router.push("/admin/pages");
+      router.push(pagesPath);
       return;
     }
 
@@ -116,18 +126,28 @@ export function PageForm({ page }: { page?: PageValues & { id: string } }) {
             "PATCH",
             changes,
           )
-        : await apiRequest(pageSchema, "/api/v1/pages", "POST", {
-            title,
-            slug,
-          });
+        : await apiRequest(
+            pageSchema,
+            `/api/v1/sites/${siteId}/pages`,
+            "POST",
+            {
+              title,
+              slug,
+            },
+          );
 
-      if (!result.ok) return showErrors(problemErrors(result.problem));
+      if (!result.ok) {
+        const notFound = page
+          ? undefined
+          : "Ta witryna nie istnieje albo nie masz już do niej dostępu.";
+        return showErrors(problemErrors(result.problem, notFound));
+      }
 
       // Po `await` trzeba zacząć przejście od nowa, żeby formularz był
       // zablokowany aż do pojawienia się kolejnego widoku.
       startTransition(() => {
         // Nowy szkic otwiera się do dalszej edycji, zapis wraca na listę.
-        router.push(page ? "/admin/pages" : `/admin/pages/${result.data.id}`);
+        router.push(page ? pagesPath : `${pagesPath}/${result.data.id}`);
         // Bez tego „Wstecz" pokazuje zapamiętane dane sprzed zapisu.
         router.refresh();
       });

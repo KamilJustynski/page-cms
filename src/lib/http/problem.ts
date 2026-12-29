@@ -2,6 +2,7 @@ import * as z from "zod";
 import type { ProblemSchema } from "../validation/page";
 import {
   BlockTypeMismatchError,
+  ForbiddenError,
   SlugConflictError,
   SlugLockedError,
   BlockOrderMismatchError,
@@ -48,6 +49,15 @@ export function notFoundProblem(resource: string, id: string): Response {
 }
 
 export function errorProblem(error: unknown, detail: string): Response {
+  if (error instanceof ForbiddenError) {
+    return problemResponse({
+      title: "Forbidden",
+      status: 403,
+      detail: error.message,
+      code: "FORBIDDEN",
+    });
+  }
+
   if (error instanceof SlugConflictError) {
     return problemResponse({
       title: "Conflict",

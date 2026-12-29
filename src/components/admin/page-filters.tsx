@@ -13,7 +13,12 @@ import {
 import type { PageFilters as Filters } from "@/lib/validation/page";
 import { statusOptions } from "./page-status";
 
-export function PageFilters({ query, status }: Filters) {
+export function PageFilters({
+  siteId,
+  query,
+  status,
+}: Filters & { siteId: string }) {
+  const pagesPath = `/admin/sites/${siteId}/pages`;
   const applied = { query, status: status ?? "" };
   const [previous, setPrevious] = useState(applied);
   const [values, setValues] = useState<{ query: string; status: string }>(
@@ -29,7 +34,7 @@ export function PageFilters({ query, status }: Filters) {
 
   return (
     <Form
-      action="/admin/pages"
+      action={pagesPath}
       role="search"
       className="flex flex-wrap items-end gap-3"
     >
@@ -68,7 +73,7 @@ export function PageFilters({ query, status }: Filters) {
       </Button>
       {(applied.query || applied.status) && (
         <Link
-          href="/admin/pages"
+          href={pagesPath}
           className={buttonVariants({ variant: "ghost", size: "lg" })}
         >
           Wyczyść

@@ -38,6 +38,8 @@ export function generalErrorMessage(
   switch (problem?.code) {
     case "UNAUTHORIZED":
       return "Sesja wygasła. Zaloguj się w nowej karcie i spróbuj ponownie.";
+    case "FORBIDDEN":
+      return "Tylko administrator może wykonać tę operację.";
     case "NOT_FOUND":
       return notFound;
     default:

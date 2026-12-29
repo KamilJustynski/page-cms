@@ -2,7 +2,7 @@ import { openApiDocument } from "@/lib/openapi/document";
 import { requireAuth } from "@/lib/auth/guard";
 
 export async function GET() {
-  const denied = await requireAuth();
-  if (denied) return denied;
+  const actor = await requireAuth();
+  if (actor instanceof Response) return actor;
   return Response.json(openApiDocument);
 }

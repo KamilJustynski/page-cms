@@ -11,16 +11,23 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const parsedParams = pageParamsSchema.safeParse(await params);
+  try {
+    const actor = await requireAuth();
+    if (actor instanceof Response) return actor;
 
-  if (!parsedParams.success) return validationProblem(parsedParams.error);
+    const parsedParams = pageParamsSchema.safeParse(await params);
 
-  const { id } = parsedParams.data;
-  const page = await getPageById(id);
+    if (!parsedParams.success) return validationProblem(parsedParams.error);
 
-  if (!page) return notFoundProblem("Page", id);
+    const { id } = parsedParams.data;
+    const page = await getPageById(actor, id);
 
-  return Response.json(page);
+    if (!page) return notFoundProblem("Page", id);
+
+    return Response.json(page);
+  } catch (error) {
+    return errorProblem(error, "Failed to get page");
+  }
 }
 
 export async function PATCH(
@@ -28,8 +35,8 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const denied = await requireAuth();
-    if (denied) return denied;
+    const actor = await requireAuth();
+    if (actor instanceof Response) return actor;
     const parsedParams = pageParamsSchema.safeParse(await params);
     if (!parsedParams.success) return validationProblem(parsedParams.error);
     const { id } = parsedParams.data;
@@ -38,7 +45,7 @@ export async function PATCH(
 
     if (!parsedBody.success) return validationProblem(parsedBody.error);
 
-    const updatedPage = await patchPage(id, parsedBody.data);
+    const updatedPage = await patchPage(actor, id, parsedBody.data);
 
     if (!updatedPage) return notFoundProblem("Page", id);
     return Response.json(updatedPage);
@@ -52,12 +59,12 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const denied = await requireAuth();
-    if (denied) return denied;
+    const actor = await requireAuth();
+    if (actor instanceof Response) return actor;
     const parsedParams = pageParamsSchema.safeParse(await params);
     if (!parsedParams.success) return validationProblem(parsedParams.error);
     const { id } = parsedParams.data;
-    const deletedPage = await deletePage(id);
+    const deletedPage = await deletePage(actor, id);
 
     if (!deletedPage) return notFoundProblem("Page", id);
 

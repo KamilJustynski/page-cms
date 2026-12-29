@@ -1,14 +1,35 @@
-import { FileTextIcon, HouseIcon, type LucideIcon } from "lucide-react";
+import {
+  FileTextIcon,
+  HouseIcon,
+  LayoutGridIcon,
+  type LucideIcon,
+} from "lucide-react";
 
+export type NavigationSite = { id: string; name: string };
 type NavigationItem = { href: string; label: string; icon: LucideIcon };
 
-export const navigation: NavigationItem[] = [
-  { href: "/admin", label: "Pulpit", icon: HouseIcon },
-  { href: "/admin/pages", label: "Strony", icon: FileTextIcon },
-];
+export const sitesItem: NavigationItem = {
+  href: "/admin",
+  label: "Witryny",
+  icon: LayoutGridIcon,
+};
 
-// `/admin` jest początkiem każdego adresu panelu, więc musi pasować dokładnie.
-export function isActive(href: string, pathname: string): boolean {
-  if (href === "/admin") return pathname === href;
-  return pathname === href || pathname.startsWith(`${href}/`);
+export function siteNavigation(siteId: string): NavigationItem[] {
+  const base = `/admin/sites/${siteId}`;
+
+  return [
+    { href: base, label: "Pulpit", icon: HouseIcon },
+    { href: `${base}/pages`, label: "Strony", icon: FileTextIcon },
+  ];
+}
+
+// Zwraca najdłuższy pasujący adres, bo adres pulpitu witryny jest początkiem
+// adresów wszystkich jej ekranów.
+export function activeItem(
+  items: NavigationItem[],
+  pathname: string,
+): NavigationItem | undefined {
+  return items
+    .filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0];
 }

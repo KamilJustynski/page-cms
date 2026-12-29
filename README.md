@@ -30,6 +30,16 @@ npm run typecheck
 
 The script runs `tsc --noEmit` using the settings from `tsconfig.json`.
 
+## Tests
+
+The tests need the database from `docker-compose.yml` to be running:
+
+```bash
+npm test
+```
+
+They create and use a separate database, named like the one in `DATABASE_URL` with a `_test` suffix.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

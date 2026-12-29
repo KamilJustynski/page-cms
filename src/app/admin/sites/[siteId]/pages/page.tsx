@@ -4,26 +4,23 @@ import { PlusIcon } from "lucide-react";
 import { PageFilters } from "@/components/admin/page-filters";
 import { StatusBadge } from "@/components/admin/page-status";
 import { buttonVariants } from "@/components/ui/button";
-import { requireSession } from "@/lib/auth/session";
+import { dateFormat } from "@/lib/date";
 import { searchPages } from "@/lib/repositories/pages";
 import { pageFiltersSchema } from "@/lib/validation/page";
+import { requireAdminSite } from "../../require-admin-site";
 
 export const metadata: Metadata = { title: "Strony – Page CMS" };
 
-const dateFormat = new Intl.DateTimeFormat("pl-PL", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Europe/Warsaw",
-});
-
 export default async function PagesPage({
+  params,
   searchParams,
-}: PageProps<"/admin/pages">) {
-  await requireSession("/admin/pages");
+}: PageProps<"/admin/sites/[siteId]/pages">) {
+  const { siteId } = await params;
+  const { actor } = await requireAdminSite(siteId, "/pages");
 
   const { q, status } = await searchParams;
   const filters = pageFiltersSchema.parse({ query: q, status });
-  const pages = await searchPages(filters);
+  const pages = await searchPages(actor, siteId, filters);
   const filtered = Boolean(filters.query || filters.status);
 
   return (
@@ -31,7 +28,7 @@ export default async function PagesPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Strony</h1>
         <Link
-          href="/admin/pages/new"
+          href={`/admin/sites/${siteId}/pages/new`}
           className={buttonVariants({ size: "lg" })}
         >
           <PlusIcon aria-hidden="true" />
@@ -39,7 +36,7 @@ export default async function PagesPage({
         </Link>
       </div>
 
-      <PageFilters {...filters} />
+      <PageFilters siteId={siteId} {...filters} />
 
       {pages.length === 0 ? (
         <p className="rounded-lg border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
@@ -75,7 +72,7 @@ export default async function PagesPage({
                   <td className="min-w-48 px-4 py-3 font-medium wrap-anywhere">
                     {/* `after` rozciąga link na cały wiersz. */}
                     <Link
-                      href={`/admin/pages/${page.id}`}
+                      href={`/admin/sites/${siteId}/pages/${page.id}`}
                       className="after:absolute after:inset-0"
                     >
                       {page.title}
