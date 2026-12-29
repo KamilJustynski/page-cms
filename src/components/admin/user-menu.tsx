@@ -15,7 +15,7 @@ import { useNavigationGuard } from "./navigation-guard";
 
 export function UserMenu({ email }: { email: string }) {
   const [pending, startTransition] = useTransition();
-  const { confirmLeave } = useNavigationGuard();
+  const { leave } = useNavigationGuard();
 
   return (
     <DropdownMenu>
@@ -35,9 +35,7 @@ export function UserMenu({ email }: { email: string }) {
       <DropdownMenuContent align="end" className="min-w-48">
         <DropdownMenuItem
           disabled={pending}
-          onClick={() => {
-            if (confirmLeave()) startTransition(() => logout());
-          }}
+          onClick={() => leave(() => startTransition(() => logout()))}
         >
           <LogOutIcon />
           Wyloguj się

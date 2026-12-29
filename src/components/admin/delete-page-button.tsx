@@ -9,10 +9,13 @@ export function DeletePageButton({
   siteId,
   id,
   title,
+  inTable,
 }: {
   siteId: string;
   id: string;
   title: string;
+  // W tabeli: sama ikona, a po usunięciu zostają ustawione filtry.
+  inTable?: boolean;
 }) {
   const router = useRouter();
 
@@ -28,16 +31,17 @@ export function DeletePageButton({
       return generalErrorMessage(result.problem);
     }
 
-    router.replace(`/admin/sites/${siteId}/pages`);
+    if (!inTable) router.replace(`/admin/sites/${siteId}/pages`);
     router.refresh();
     return null;
   }
 
   return (
     <ConfirmDeleteButton
-      label="Usuń stronę"
-      title={`Usunąć stronę „${title}”?`}
-      description="Strona i wszystkie jej sekcje znikną na stałe. Tej operacji nie można cofnąć."
+      label="Usuń sekcję"
+      title={`Usunąć sekcję „${title}”?`}
+      description="Sekcja i wszystkie jej bloki znikną na stałe. Tej operacji nie można cofnąć."
+      iconLabel={inTable ? `Usuń sekcję „${title}”` : undefined}
       onConfirm={remove}
     />
   );

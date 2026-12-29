@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { LogoField } from "@/components/admin/site-settings/logo-field";
 import { SiteSettingsForm } from "@/components/admin/site-settings/site-settings-form";
 import { openingHoursSchema } from "@/lib/validation/site";
 import { requireAdminSite } from "../../require-admin-site";
 
-export const metadata: Metadata = { title: "Ustawienia – Page CMS" };
+export const metadata: Metadata = { title: "Ustawienia portalu – Page CMS" };
 
 export default async function SiteSettingsPage({
   params,
@@ -14,15 +13,10 @@ export default async function SiteSettingsPage({
 
   return (
     <div className="mx-auto flex w-full max-w-240 flex-col gap-6 px-6 py-7">
-      <h1 className="text-2xl font-semibold">Ustawienia</h1>
-      <LogoField
-        key={`logo-${siteId}`}
-        siteId={siteId}
-        initialLogo={site.logo}
-      />
       <SiteSettingsForm
         key={siteId}
         siteId={siteId}
+        logo={site.logo}
         canRename={actor.role === "admin"}
         site={{
           name: site.name,

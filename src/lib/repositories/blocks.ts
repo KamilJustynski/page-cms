@@ -15,9 +15,9 @@ export async function listBlocks(
   });
 }
 
-// Wspólna ramka dla zapisów sekcji. Blokada wiersza strony ustawia równoległe
+// Wspólna ramka dla zapisów bloków. Blokada wiersza strony ustawia równoległe
 // zapisy w kolejkę: kolejność nie zakleszcza się na wierszach bloków, a dwie
-// nowe sekcje nie dostają tej samej pozycji. Udany zapis odświeża datę strony.
+// nowe bloki nie dostają tej samej pozycji. Udany zapis odświeża datę strony.
 // `null` oznacza brak strony (lub dostępu do niej) albo to, że `write` nie znalazło bloku.
 async function writeBlocks<T>(
   actor: Actor,

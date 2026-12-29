@@ -20,8 +20,12 @@ export function siteNavigation(siteId: string): NavigationItem[] {
 
   return [
     { href: base, label: "Pulpit", icon: HouseIcon },
-    { href: `${base}/pages`, label: "Strony", icon: FileTextIcon },
-    { href: `${base}/settings`, label: "Ustawienia", icon: SettingsIcon },
+    { href: `${base}/pages`, label: "Sekcje portalu", icon: FileTextIcon },
+    {
+      href: `${base}/settings`,
+      label: "Ustawienia portalu",
+      icon: SettingsIcon,
+    },
   ];
 }
 

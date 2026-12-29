@@ -66,7 +66,7 @@ export function OpeningHoursField({ value, errors, onChange }: Props) {
                       : null,
                   )
                 }
-                className="size-4 accent-primary"
+                className="size-4 accent-primary-ink"
               />
               {day}
             </label>

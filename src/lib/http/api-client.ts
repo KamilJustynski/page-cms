@@ -36,7 +36,7 @@ export async function apiRequest<T>(
 
 export function generalErrorMessage(
   problem: ProblemSchema | null,
-  notFound = "Ta strona już nie istnieje. Ktoś mógł ją usunąć.",
+  notFound = "Ta sekcja już nie istnieje. Ktoś mógł ją usunąć.",
 ): string {
   switch (problem?.code) {
     case "UNAUTHORIZED":

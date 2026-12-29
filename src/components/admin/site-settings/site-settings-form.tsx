@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type * as z from "zod";
 import type { SiteColor, SiteShape } from "@/generated/prisma/enums";
@@ -14,7 +14,9 @@ import {
 } from "@/lib/validation/site";
 import { BlockField, fieldProps } from "../blocks/block-field";
 import { useUnsavedChanges } from "../navigation-guard";
+import { PanelTheme } from "../panel-theme";
 import { AppearanceFields } from "./appearance-fields";
+import { LogoField } from "./logo-field";
 import { closedWeek, OpeningHoursField } from "./opening-hours-field";
 import { SettingsSection } from "./settings-section";
 
@@ -37,6 +39,8 @@ const contactFields = [
   { id: "postalCode", label: "Kod pocztowy", type: "text" },
   { id: "city", label: "Miejscowość", type: "text" },
 ] as const;
+
+const MESSAGE_VISIBLE_MS = 4000;
 
 type TextField = "name" | (typeof contactFields)[number]["id"];
 
@@ -114,35 +118,58 @@ function changedValues(site: SiteSettings, values: FormValues) {
   );
 }
 
-type Props = { siteId: string; site: SiteSettings; canRename: boolean };
+type Props = {
+  siteId: string;
+  site: SiteSettings;
+  logo: string | null;
+  canRename: boolean;
+};
 
-export function SiteSettingsForm({ siteId, site, canRename }: Props) {
+export function SiteSettingsForm({ siteId, site, logo, canRename }: Props) {
   const router = useRouter();
   // Zapis logo odświeża `site`. Zmiany liczą się względem danych z chwili
-  // otwarcia, inaczej cudza nowsza zmiana wyglądałaby na cofniętą tutaj.
-  const [saved] = useState(site);
+  // otwarcia lub zapisu, inaczej cudza nowsza zmiana wyglądałaby na cofniętą.
+  const [saved, setSaved] = useState(site);
   const [values, setValues] = useState(() => toFormValues(saved));
   const [errors, setErrors] = useState(noErrors);
-  const [pending, startTransition] = useTransition();
+  const [message, setMessage] = useState<{ text: string } | null>(null);
+  // Bez `useTransition`, bo ono blokowałoby pola aż do końca `router.refresh()`.
+  const [pending, setPending] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   const changes = changedValues(saved, values);
   const unsaved = Object.keys(changes).length > 0;
   useUnsavedChanges(unsaved);
 
+  // Każdy komunikat jest nowym obiektem, więc powtórzony liczy czas od nowa.
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(null), MESSAGE_VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, [message]);
+
   function change(updates: Partial<FormValues>) {
     // Pola zostają włączone, bo wyłączenie zabrałoby fokus klawiaturze.
     if (pending) return;
+    setMessage(null);
     setValues((current) => ({ ...current, ...updates }));
   }
 
-  function submit(event: FormEvent) {
+  function showAtTop(text: string) {
+    // Użytkownik mógł wyjść, zanim zapis się skończył.
+    if (!headingRef.current) return;
+    setMessage({ text });
+    headingRef.current.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }
+
+  async function submit(event: FormEvent) {
     event.preventDefault();
     if (pending) return;
     setErrors(noErrors);
 
-    const dashboard = `/admin/sites/${siteId}`;
     if (!unsaved) {
-      router.push(dashboard);
+      showAtTop("Nie ma zmian do zapisania.");
       return;
     }
 
@@ -158,120 +185,142 @@ export function SiteSettingsForm({ siteId, site, canRename }: Props) {
       return;
     }
 
-    startTransition(async () => {
-      const result = await apiRequest(
-        siteSchema,
-        `/api/v1/sites/${siteId}`,
-        "PATCH",
-        parsed.data,
+    setPending(true);
+    const result = await apiRequest(
+      siteSchema,
+      `/api/v1/sites/${siteId}`,
+      "PATCH",
+      parsed.data,
+    );
+    setPending(false);
+
+    if (!result.ok) {
+      const form = generalErrorMessage(
+        result.problem,
+        "Ta witryna nie istnieje albo nie masz już do niej dostępu.",
       );
+      setErrors({ ...noErrors, form });
+      return;
+    }
 
-      if (!result.ok) {
-        const form = generalErrorMessage(
-          result.problem,
-          "Ta witryna nie istnieje albo nie masz już do niej dostępu.",
-        );
-        setErrors({ ...noErrors, form });
-        return;
-      }
-
-      // Po `await` trzeba zacząć przejście od nowa, żeby formularz był
-      // zablokowany aż do pojawienia się kolejnego widoku.
-      startTransition(() => {
-        router.push(dashboard);
-        // Nazwa witryny jest też w górnym pasku, który sam się nie odświeża.
-        router.refresh();
-      });
-    });
+    // Odpowiedź zawiera też zmiany zapisane w międzyczasie przez innych.
+    setSaved(result.data);
+    setValues(toFormValues(result.data));
+    showAtTop("Zapisano zmiany.");
+    // Nazwa witryny jest też w górnym pasku, który sam się nie odświeża.
+    router.refresh();
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-      <SettingsSection
-        id="company"
-        title="Dane firmy"
-        hint="Puste pola nie pojawią się na stronie."
-      >
-        <BlockField
-          id="name"
-          label="Nazwa firmy"
-          note={canRename ? undefined : "zmienia ją administrator"}
-          error={errors.fields.name}
+    <>
+      {/* Podgląd wybranego koloru jeszcze przed zapisem. */}
+      <PanelTheme color={values.color} />
+      {/* Komunikat stoi obok nagłówka, żeby zniknięcie nie ruszało formularza. */}
+      <div className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-2xl font-semibold outline-none"
         >
-          <Input
-            {...fieldProps("name", errors.fields.name)}
-            value={values.name}
-            onChange={(e) => change({ name: e.target.value })}
-            readOnly={!canRename}
-            autoComplete="off"
-            aria-required={canRename}
-            className={
-              canRename
-                ? "h-9"
-                : "h-9 border-border bg-muted text-muted-foreground dark:bg-transparent"
-            }
-          />
-        </BlockField>
-        <div className="grid gap-5 sm:grid-cols-2">
-          {contactFields.map(({ id, label, type }) => (
-            <BlockField
-              key={id}
-              id={id}
-              label={label}
-              error={errors.fields[id]}
-            >
-              <Input
-                {...fieldProps(id, errors.fields[id])}
-                type={type}
-                value={values[id]}
-                onChange={(e) => change({ [id]: e.target.value })}
-                autoComplete="off"
-                className="h-9"
-              />
-            </BlockField>
-          ))}
+          Ustawienia portalu
+        </h1>
+        {/* Stale obecny, bo czytnik ekranu ogłasza tylko zmiany w środku. */}
+        <div role="status" className="text-sm">
+          {message && (
+            <p className="rounded-md bg-success px-3 py-2 text-success-foreground">
+              {message.text}
+            </p>
+          )}
         </div>
-      </SettingsSection>
-
-      <SettingsSection
-        id="hours"
-        title="Godziny otwarcia"
-        hint="Zaznacz dni, w które firma jest czynna. Bez zaznaczonych dni godziny nie pojawią się na stronie."
-      >
-        <OpeningHoursField
-          value={values.openingHours}
-          errors={errors.days}
-          onChange={(openingHours) => change({ openingHours })}
-        />
-      </SettingsSection>
-
-      <SettingsSection id="appearance" title="Wygląd strony">
-        <AppearanceFields
-          color={values.color}
-          shape={values.shape}
-          onChange={change}
-        />
-      </SettingsSection>
-
-      {errors.form && (
-        <p
-          role="alert"
-          className="rounded-md border border-destructive px-3 py-2 text-sm text-destructive"
-        >
-          {errors.form}
-        </p>
-      )}
-      <div>
-        <Button
-          type="submit"
-          size="lg"
-          disabled={pending}
-          focusableWhenDisabled
-          className="aria-disabled:opacity-50"
-        >
-          {pending ? "Zapisywanie…" : "Zapisz"}
-        </Button>
       </div>
-    </form>
+      <LogoField siteId={siteId} initialLogo={logo} />
+      <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+        <SettingsSection
+          id="company"
+          title="Dane firmy"
+          hint="Puste pola nie pojawią się na stronie."
+        >
+          <BlockField
+            id="name"
+            label="Nazwa firmy"
+            note={canRename ? undefined : "zmienia ją administrator"}
+            error={errors.fields.name}
+          >
+            <Input
+              {...fieldProps("name", errors.fields.name)}
+              value={values.name}
+              onChange={(e) => change({ name: e.target.value })}
+              readOnly={!canRename}
+              autoComplete="off"
+              aria-required={canRename}
+              className={
+                canRename
+                  ? "h-9"
+                  : "h-9 border-border bg-muted text-muted-foreground dark:bg-transparent"
+              }
+            />
+          </BlockField>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {contactFields.map(({ id, label, type }) => (
+              <BlockField
+                key={id}
+                id={id}
+                label={label}
+                error={errors.fields[id]}
+              >
+                <Input
+                  {...fieldProps(id, errors.fields[id])}
+                  type={type}
+                  value={values[id]}
+                  onChange={(e) => change({ [id]: e.target.value })}
+                  autoComplete="off"
+                  className="h-9"
+                />
+              </BlockField>
+            ))}
+          </div>
+        </SettingsSection>
+
+        <SettingsSection
+          id="hours"
+          title="Godziny otwarcia"
+          hint="Zaznacz dni, w które firma jest czynna. Bez zaznaczonych dni godziny nie pojawią się na stronie."
+        >
+          <OpeningHoursField
+            value={values.openingHours}
+            errors={errors.days}
+            onChange={(openingHours) => change({ openingHours })}
+          />
+        </SettingsSection>
+
+        <SettingsSection id="appearance" title="Wygląd strony">
+          <AppearanceFields
+            color={values.color}
+            shape={values.shape}
+            onChange={change}
+          />
+        </SettingsSection>
+
+        {errors.form && (
+          <p
+            role="alert"
+            className="rounded-md border border-destructive px-3 py-2 text-sm text-destructive"
+          >
+            {errors.form}
+          </p>
+        )}
+        <div>
+          <Button
+            type="submit"
+            size="lg"
+            disabled={pending}
+            focusableWhenDisabled
+            className="aria-disabled:opacity-50"
+          >
+            {pending ? "Zapisywanie…" : "Zapisz"}
+          </Button>
+        </div>
+      </form>
+    </>
   );
 }

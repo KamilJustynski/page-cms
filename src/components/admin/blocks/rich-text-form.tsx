@@ -121,7 +121,7 @@ function LinkRow({ editor, onClose }: { editor: Editor; onClose: () => void }) {
         value={url}
         onChange={(e) => setUrl(e.target.value)}
         onKeyDown={(e) => {
-          // Enter wysłałby cały formularz sekcji.
+          // Enter wysłałby cały formularz bloku.
           if (e.key === "Enter") {
             e.preventDefault();
             apply();

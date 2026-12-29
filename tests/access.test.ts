@@ -142,7 +142,7 @@ test("nowe logo zastępuje plik poprzedniego, cudzego nie da się zmienić", asy
   assert.equal(await getFile(second), null);
 });
 
-test("klient pracuje na stronach i sekcjach swojej witryny", async () => {
+test("klient pracuje na stronach i blokach swojej witryny", async () => {
   assert.equal((await listPages(florist, floristSite))?.length, 1);
   assert.ok(await getPageById(florist, floristPage));
   assert.equal((await getPagesSummary(florist, floristSite)).recent.length, 1);
@@ -183,7 +183,7 @@ test("klient nie odczyta ani nie zmieni stron cudzej witryny", async () => {
   assert.equal(untouched?.slug, "o-nas");
 });
 
-test("klient nie odczyta ani nie zmieni sekcji cudzej witryny", async () => {
+test("klient nie odczyta ani nie zmieni bloków cudzej witryny", async () => {
   const update = { type: "hero" as const, data: { title: "X" } };
 
   assert.deepEqual(await listBlocks(florist, dentistPage), []);
@@ -194,7 +194,7 @@ test("klient nie odczyta ani nie zmieni sekcji cudzej witryny", async () => {
   );
   assert.equal(await reorderBlocks(florist, dentistPage, [dentistBlock]), null);
   assert.equal(await deleteBlock(florist, dentistPage, dentistBlock), false);
-  // Własna strona w adresie nie daje dostępu do cudzej sekcji.
+  // Własna strona w adresie nie daje dostępu do cudzego bloku.
   assert.equal(
     await patchBlock(florist, floristPage, dentistBlock, update),
     null,

@@ -2,8 +2,17 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Motyw zależy od ustawienia systemu, bez klasy `.dark` i bez JavaScriptu. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* Motyw zależy od ustawienia systemu, chyba że `data-theme` mówi inaczej. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -38,6 +47,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -54,77 +64,48 @@
 :root {
   color-scheme: light dark;
   --radius: 0.5rem;
-  --background: #ffffff;
-  --foreground: #1c1b18;
-  --card: #ffffff;
-  --card-foreground: #1c1b18;
-  --popover: #ffffff;
-  --popover-foreground: #1c1b18;
-  --primary: #0f766e;
-  --primary-foreground: #ffffff;
-  --secondary: #f3f2eb;
-  --secondary-foreground: #1c1b18;
-  --muted: #f3f2eb;
-  --muted-foreground: #69665d;
-  --accent: #f3f2eb;
-  --accent-foreground: #1c1b18;
-  --destructive: #b42318;
-  --success: #eef0e6;
-  --success-foreground: #3f4a24;
-  --border: #e8e6dd;
-  --input: #8f8b7f;
-  --ring: #0f766e;
+  --background: light-dark(#ffffff, #171613);
+  --foreground: light-dark(#1c1b18, #eeece5);
+  --card: light-dark(#ffffff, #171613);
+  --card-foreground: light-dark(#1c1b18, #eeece5);
+  --popover: light-dark(#ffffff, #1d1c18);
+  --popover-foreground: light-dark(#1c1b18, #eeece5);
+  --primary: light-dark(#0f766e, #2dd4bf);
+  --primary-foreground: light-dark(#ffffff, #1c1917);
+  --primary-ink: light-dark(#0f766e, #2dd4bf);
+  --secondary: light-dark(#f3f2eb, #282620);
+  --secondary-foreground: light-dark(#1c1b18, #eeece5);
+  --muted: light-dark(#f3f2eb, #282620);
+  --muted-foreground: light-dark(#69665d, #a8a499);
+  --accent: light-dark(#f3f2eb, #282620);
+  --accent-foreground: light-dark(#1c1b18, #eeece5);
+  --destructive: light-dark(#b42318, #ff9a8f);
+  --success: light-dark(#eef0e6, #2b2f20);
+  --success-foreground: light-dark(#3f4a24, #cbd6a6);
+  --border: light-dark(#e8e6dd, #35332c);
+  --input: light-dark(#8f8b7f, #7c786c);
+  --ring: light-dark(#0f766e, #2dd4bf);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: #fafaf6;
-  --sidebar-foreground: #1c1b18;
-  --sidebar-primary: #0f766e;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #ddf0ec;
-  --sidebar-accent-foreground: #1c1b18;
-  --sidebar-border: #e8e6dd;
-  --sidebar-ring: #0f766e;
+  --sidebar: light-dark(#fafaf6, #1d1c18);
+  --sidebar-foreground: light-dark(#1c1b18, #eeece5);
+  --sidebar-primary: light-dark(#0f766e, #2dd4bf);
+  --sidebar-primary-foreground: light-dark(#ffffff, #1c1917);
+  --sidebar-accent: light-dark(#ddf0ec, #173a35);
+  --sidebar-accent-foreground: light-dark(#1c1b18, #eeece5);
+  --sidebar-border: light-dark(#e8e6dd, #35332c);
+  --sidebar-ring: light-dark(#0f766e, #2dd4bf);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #171613;
-    --foreground: #eeece5;
-    --card: #171613;
-    --card-foreground: #eeece5;
-    --popover: #1d1c18;
-    --popover-foreground: #eeece5;
-    --primary: #2dd4bf;
-    --primary-foreground: #1c1917;
-    --secondary: #282620;
-    --secondary-foreground: #eeece5;
-    --muted: #282620;
-    --muted-foreground: #a8a499;
-    --accent: #282620;
-    --accent-foreground: #eeece5;
-    --destructive: #ff9a8f;
-    --success: #2b2f20;
-    --success-foreground: #cbd6a6;
-    --border: #35332c;
-    --input: #7c786c;
-    --ring: #2dd4bf;
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: #1d1c18;
-    --sidebar-foreground: #eeece5;
-    --sidebar-primary: #2dd4bf;
-    --sidebar-primary-foreground: #1c1917;
-    --sidebar-accent: #173a35;
-    --sidebar-accent-foreground: #eeece5;
-    --sidebar-border: #35332c;
-    --sidebar-ring: #2dd4bf;
-  }
+/* Wybór z przycisku w panelu ma pierwszeństwo przed ustawieniem systemu. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @layer base {
@@ -139,7 +120,7 @@
   }
 }
 
-/* Treść sekcji „Tekst" w edytorze. Tailwind zeruje style nagłówków i list. */
+/* Treść bloku „Tekst" w edytorze. Tailwind zeruje style nagłówków i list. */
 @layer components {
   .rich-text {
     & > * + * {
@@ -166,7 +147,7 @@
       list-style: decimal;
     }
     & a {
-      color: var(--primary);
+      color: var(--primary-ink);
       text-decoration: underline;
       text-underline-offset: 0.2em;
     }

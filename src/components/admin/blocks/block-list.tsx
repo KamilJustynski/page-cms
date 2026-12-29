@@ -32,7 +32,7 @@ export type BlockItem = {
   content: CreateBlockInput;
   dirty: boolean;
   saving: boolean;
-  // Wynik ostatniego zapisu. Należy do sekcji, bo odpowiedź może przyjść,
+  // Wynik ostatniego zapisu. Należy do bloku, bo odpowiedź może przyjść,
   // gdy otwarta jest już inna.
   notice: { text: string; error: boolean } | null;
 };
@@ -172,7 +172,7 @@ type Props = {
   items: BlockItem[];
   selectedKey: string | null;
   onSelect: (key: string) => void;
-  // Przenosi sekcję na miejsce innej.
+  // Przenosi blok na miejsce innego.
   onMove: (key: string, overKey: string) => void;
 };
 
@@ -185,20 +185,20 @@ export function BlockList({ items, selectedKey, onSelect, onMove }: Props) {
     }),
   );
 
-  // Kolejność w bazie mają tylko zapisane sekcje; nowe czekają na końcu.
+  // Kolejność w bazie mają tylko zapisane bloki; nowe czekają na końcu.
   const saved = items.filter((item) => item.id !== null);
   const drafts = items.filter((item) => item.id === null);
 
   const place = (key: UniqueIdentifier) =>
     `${saved.findIndex((item) => item.key === key) + 1} z ${saved.length}`;
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Podniesiono sekcję ${place(active.id)}.`,
+    onDragStart: ({ active }) => `Podniesiono blok ${place(active.id)}.`,
     onDragOver: ({ over }) =>
-      over ? `Sekcja jest na miejscu ${place(over.id)}.` : undefined,
+      over ? `Blok jest na miejscu ${place(over.id)}.` : undefined,
     onDragEnd: ({ over }) =>
       over
-        ? `Upuszczono sekcję na miejscu ${place(over.id)}.`
-        : "Upuszczono sekcję.",
+        ? `Upuszczono blok na miejscu ${place(over.id)}.`
+        : "Upuszczono blok.",
     onDragCancel: () => "Anulowano przenoszenie.",
   };
 
@@ -225,7 +225,7 @@ export function BlockList({ items, selectedKey, onSelect, onMove }: Props) {
         announcements,
         screenReaderInstructions: {
           draggable:
-            "Naciśnij spację, aby podnieść sekcję. Przesuwaj ją strzałkami, spacją upuść, a klawiszem Escape anuluj.",
+            "Naciśnij spację, aby podnieść blok. Przesuwaj go strzałkami, spacją upuść, a klawiszem Escape anuluj.",
         },
       }}
     >

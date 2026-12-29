@@ -3,7 +3,7 @@ import { SiteColor, SiteShape } from "@/generated/prisma/enums";
 import { siteColors, siteShapes } from "@/lib/site-theme";
 
 const optionClass =
-  "relative flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm hover:bg-muted has-checked:border-primary has-checked:ring-1 has-checked:ring-primary has-focus-visible:ring-3 has-focus-visible:ring-ring/50";
+  "relative flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm hover:bg-muted has-checked:border-primary-ink has-checked:ring-1 has-checked:ring-primary-ink has-focus-visible:ring-3 has-focus-visible:ring-ring/50";
 
 type Props = {
   color: SiteColor;
@@ -37,7 +37,7 @@ export function AppearanceFields({ color, shape, onChange }: Props) {
               {siteColors[value].label}
               <CheckIcon
                 aria-hidden="true"
-                className="invisible ml-auto size-4 text-primary peer-checked:visible"
+                className="invisible ml-auto size-4 text-primary-ink peer-checked:visible"
               />
             </label>
           ))}
@@ -80,7 +80,7 @@ export function AppearanceFields({ color, shape, onChange }: Props) {
                 </span>
                 <CheckIcon
                   aria-hidden="true"
-                  className="invisible ml-auto size-4 shrink-0 text-primary peer-checked:visible"
+                  className="invisible ml-auto size-4 shrink-0 text-primary-ink peer-checked:visible"
                 />
               </label>
             );
