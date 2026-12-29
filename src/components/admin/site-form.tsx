@@ -6,12 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiRequest, generalErrorMessage } from "@/lib/http/api-client";
-import { siteInputSchema, siteSchema } from "@/lib/validation/site";
+import { createSiteSchema, siteSchema } from "@/lib/validation/site";
 
-// Bez `site` tworzy nową witrynę, z `site` zmienia istniejącą.
-export function SiteForm({ site }: { site?: { id: string; name: string } }) {
+export function SiteForm() {
   const router = useRouter();
-  const [name, setName] = useState(site?.name ?? "");
+  const [name, setName] = useState("");
   const [nameError, setNameError] = useState("");
   const [formError, setFormError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -23,7 +22,7 @@ export function SiteForm({ site }: { site?: { id: string; name: string } }) {
     setNameError("");
     setFormError("");
 
-    const parsed = siteInputSchema.safeParse({ name });
+    const parsed = createSiteSchema.safeParse({ name });
     if (!parsed.success) {
       setNameError(
         parsed.error.issues[0]?.code === "too_small"
@@ -37,15 +36,13 @@ export function SiteForm({ site }: { site?: { id: string; name: string } }) {
     startTransition(async () => {
       const result = await apiRequest(
         siteSchema,
-        site ? `/api/v1/sites/${site.id}` : "/api/v1/sites",
-        site ? "PATCH" : "POST",
+        "/api/v1/sites",
+        "POST",
         parsed.data,
       );
 
       if (!result.ok) {
-        setFormError(
-          generalErrorMessage(result.problem, "Ta witryna już nie istnieje."),
-        );
+        setFormError(generalErrorMessage(result.problem));
         return;
       }
 
@@ -103,7 +100,7 @@ export function SiteForm({ site }: { site?: { id: string; name: string } }) {
           focusableWhenDisabled
           className="aria-disabled:opacity-50"
         >
-          {pending ? "Zapisywanie…" : site ? "Zapisz" : "Utwórz witrynę"}
+          {pending ? "Zapisywanie…" : "Utwórz witrynę"}
         </Button>
       </div>
     </form>

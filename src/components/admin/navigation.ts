@@ -2,6 +2,7 @@ import {
   FileTextIcon,
   HouseIcon,
   LayoutGridIcon,
+  SettingsIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -20,6 +21,7 @@ export function siteNavigation(siteId: string): NavigationItem[] {
   return [
     { href: base, label: "Pulpit", icon: HouseIcon },
     { href: `${base}/pages`, label: "Strony", icon: FileTextIcon },
+    { href: `${base}/settings`, label: "Ustawienia", icon: SettingsIcon },
   ];
 }
 

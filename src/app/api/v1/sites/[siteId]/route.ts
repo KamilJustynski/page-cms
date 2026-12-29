@@ -5,7 +5,7 @@ import {
   validationProblem,
 } from "@/lib/http/problem";
 import { updateSite } from "@/lib/repositories/sites";
-import { siteInputSchema, siteParamsSchema } from "@/lib/validation/site";
+import { updateSiteSchema, siteParamsSchema } from "@/lib/validation/site";
 
 export async function PATCH(
   request: Request,
@@ -19,7 +19,7 @@ export async function PATCH(
     if (!parsedParams.success) return validationProblem(parsedParams.error);
     const { siteId } = parsedParams.data;
 
-    const parsedBody = siteInputSchema.safeParse(await request.json());
+    const parsedBody = updateSiteSchema.safeParse(await request.json());
     if (!parsedBody.success) return validationProblem(parsedBody.error);
 
     const site = await updateSite(actor, siteId, parsedBody.data);

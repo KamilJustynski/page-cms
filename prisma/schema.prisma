@@ -28,14 +28,45 @@ model Page {
 }
 
 model Site {
-  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name      String
-  createdAt DateTime     @default(now()) @db.Timestamptz(6) @map("created_at")
-  updatedAt DateTime     @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
-  pages     Page[]
-  members   SiteMember[]
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  phone        String?
+  email        String?
+  street       String?
+  postalCode   String?      @map("postal_code")
+  city         String?
+  openingHours Json?        @map("opening_hours")
+  logo         String?
+  color        SiteColor    @default(teal)
+  shape        SiteShape    @default(arch)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt    DateTime     @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  pages        Page[]
+  members      SiteMember[]
 
   @@map("sites")
+}
+
+enum SiteColor {
+  red
+  green
+  yellow
+  blue
+  teal
+  purple
+  pink
+  graphite
+
+  @@map("site_color")
+}
+
+// Kształt zdjęć. Razem z nim zmienia się czcionka nagłówków i odcień tła.
+enum SiteShape {
+  arch
+  rounded
+  oval
+
+  @@map("site_shape")
 }
 
 // Które witryny może edytować klient. Administrator widzi wszystkie bez wpisu.

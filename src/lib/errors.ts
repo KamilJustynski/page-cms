@@ -1,3 +1,19 @@
+export class FileTooLargeError extends Error {
+  constructor(maxBytes: number) {
+    super(`The file must be at most ${maxBytes / 1024 / 1024} MB.`);
+    this.name = "FileTooLargeError";
+    Object.setPrototypeOf(this, FileTooLargeError.prototype);
+  }
+}
+
+export class UnsupportedFileError extends Error {
+  constructor() {
+    super("The file must be a PNG, JPEG or WebP image.");
+    this.name = "UnsupportedFileError";
+    Object.setPrototypeOf(this, UnsupportedFileError.prototype);
+  }
+}
+
 export class ForbiddenError extends Error {
   constructor() {
     super("Only an administrator can do this.");
