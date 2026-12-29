@@ -63,11 +63,10 @@ function problemErrors(problem: ProblemSchema | null): Errors {
 // Bez `page` tworzy nową stronę, z `page` zmienia istniejącą.
 export function PageForm({ page }: { page?: PageValues & { id: string } }) {
   const router = useRouter();
-  const [saved, setSaved] = useState<PageValues>(page ?? emptyPage);
+  const saved: PageValues = page ?? emptyPage;
   const [values, setValues] = useState(saved);
   const [slugEdited, setSlugEdited] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
-  const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const titleRef = useRef<HTMLInputElement>(null);
   const slugRef = useRef<HTMLInputElement>(null);
@@ -76,7 +75,6 @@ export function PageForm({ page }: { page?: PageValues & { id: string } }) {
 
   function change(updates: Partial<PageValues>) {
     setValues((current) => ({ ...current, ...updates }));
-    setMessage("");
   }
 
   function changeTitle(title: string) {
@@ -93,7 +91,6 @@ export function PageForm({ page }: { page?: PageValues & { id: string } }) {
   function submit(event: FormEvent) {
     event.preventDefault();
     if (pending) return;
-    setMessage("");
     setErrors({});
 
     const parsed = createPageSchema.required().safeParse(values);
@@ -107,8 +104,7 @@ export function PageForm({ page }: { page?: PageValues & { id: string } }) {
     };
 
     if (page && Object.keys(changes).length === 0) {
-      setValues(parsed.data);
-      setMessage("Brak zmian do zapisania.");
+      router.push("/admin/pages");
       return;
     }
 
@@ -127,16 +123,14 @@ export function PageForm({ page }: { page?: PageValues & { id: string } }) {
 
       if (!result.ok) return showErrors(problemErrors(result.problem));
 
-      if (page) {
-        setSaved(result.data);
-        setValues(result.data);
-        setMessage("Zapisano.");
+      // Po `await` trzeba zacząć przejście od nowa, żeby formularz był
+      // zablokowany aż do pojawienia się kolejnego widoku.
+      startTransition(() => {
+        // Nowy szkic otwiera się do dalszej edycji, zapis wraca na listę.
+        router.push(page ? "/admin/pages" : `/admin/pages/${result.data.id}`);
+        // Bez tego „Wstecz" pokazuje zapamiętane dane sprzed zapisu.
         router.refresh();
-      } else {
-        router.push(`/admin/pages/${result.data.id}`);
-        // Bez tego „Wstecz" pokazuje zapamiętaną listę bez nowej strony.
-        router.refresh();
-      }
+      });
     });
   }
 
@@ -240,9 +234,6 @@ export function PageForm({ page }: { page?: PageValues & { id: string } }) {
         >
           {pending ? "Zapisywanie…" : page ? "Zapisz" : "Utwórz szkic"}
         </Button>
-        <span role="status" className="text-sm text-muted-foreground">
-          {message}
-        </span>
       </div>
     </form>
   );
