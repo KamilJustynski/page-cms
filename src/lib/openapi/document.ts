@@ -165,7 +165,8 @@ export const openApiDocument = createDocument({
             },
           },
           "409": {
-            description: "Page with this data already exist",
+            description:
+              "The slug is already taken, or the page is published and its slug is locked",
             content: {
               "application/problem+json": { schema: problemSchema },
             },
