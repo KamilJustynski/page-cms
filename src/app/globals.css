@@ -138,3 +138,37 @@
     @apply font-sans;
   }
 }
+
+/* Treść sekcji „Tekst" w edytorze. Tailwind zeruje style nagłówków i list. */
+@layer components {
+  .rich-text {
+    & > * + * {
+      margin-top: 0.75rem;
+    }
+    & h2 {
+      font-size: 1.25rem;
+      line-height: 1.75rem;
+      font-weight: 600;
+    }
+    & h3 {
+      font-size: 1.0625rem;
+      line-height: 1.5rem;
+      font-weight: 600;
+    }
+    & ul,
+    & ol {
+      padding-left: 1.5rem;
+    }
+    & ul {
+      list-style: disc;
+    }
+    & ol {
+      list-style: decimal;
+    }
+    & a {
+      color: var(--primary);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
+}

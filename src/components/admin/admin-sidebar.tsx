@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Sidebar,
@@ -13,6 +12,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { isActive, navigation } from "./navigation";
+import { GuardedLink } from "./navigation-guard";
 
 export function AdminSidebar() {
   const pathname = usePathname();
@@ -44,7 +44,7 @@ export function AdminSidebar() {
                       isActive={active}
                       tooltip={label}
                       render={
-                        <Link
+                        <GuardedLink
                           href={href}
                           aria-current={active ? "page" : undefined}
                           onClick={() => setOpenMobile(false)}

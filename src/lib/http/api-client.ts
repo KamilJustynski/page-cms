@@ -31,12 +31,15 @@ export async function apiRequest<T>(
   }
 }
 
-export function generalErrorMessage(problem: ProblemSchema | null): string {
+export function generalErrorMessage(
+  problem: ProblemSchema | null,
+  notFound = "Ta strona już nie istnieje. Ktoś mógł ją usunąć.",
+): string {
   switch (problem?.code) {
     case "UNAUTHORIZED":
       return "Sesja wygasła. Zaloguj się w nowej karcie i spróbuj ponownie.";
     case "NOT_FOUND":
-      return "Ta strona już nie istnieje. Ktoś mógł ją usunąć.";
+      return notFound;
     default:
       return "Nie udało się wykonać tej operacji. Spróbuj ponownie.";
   }

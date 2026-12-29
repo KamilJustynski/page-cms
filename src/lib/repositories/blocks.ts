@@ -11,31 +11,46 @@ export async function listBlocks(pageId: string): Promise<Block[]> {
   });
 }
 
+// Wspólna ramka dla zapisów sekcji. Blokada wiersza strony ustawia równoległe
+// zapisy w kolejkę: kolejność nie zakleszcza się na wierszach bloków, a dwie
+// nowe sekcje nie dostają tej samej pozycji. Udany zapis odświeża datę strony.
+// `null` oznacza brak strony albo to, że `write` nie znalazło bloku.
+async function writeBlocks<T>(
+  pageId: string,
+  write: (tx: Prisma.TransactionClient) => Promise<T | null>,
+): Promise<T | null> {
+  return prisma.$transaction(async (tx) => {
+    const pages = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM pages WHERE id = ${pageId}::uuid FOR UPDATE
+    `;
+    if (pages.length === 0) return null;
+
+    const result = await write(tx);
+    if (result === null) return null;
+
+    await tx.page.update({
+      where: { id: pageId },
+      data: { updatedAt: new Date() },
+    });
+    return result;
+  });
+}
+
 export async function createBlock(
   pageId: string,
   input: CreateBlockInput,
 ): Promise<Block | null> {
   const { type, data } = input;
 
-  const last = await prisma.block.aggregate({
-    where: { pageId },
-    _max: { position: true },
-  });
-
-  const position = last._max.position === null ? 0 : last._max.position + 1;
-  try {
-    return await prisma.block.create({
-      data: { pageId, type, position, data },
+  return writeBlocks(pageId, async (tx) => {
+    const last = await tx.block.aggregate({
+      where: { pageId },
+      _max: { position: true },
     });
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2003"
-    ) {
-      return null;
-    }
-    throw error;
-  }
+    const position = last._max.position === null ? 0 : last._max.position + 1;
+
+    return tx.block.create({ data: { pageId, type, position, data } });
+  });
 }
 
 export async function patchBlock(
@@ -43,64 +58,43 @@ export async function patchBlock(
   id: string,
   updates: UpdateBlockInput,
 ): Promise<Block | null> {
-  const existing = await prisma.block.findFirst({ where: { id, pageId } });
-  if (!existing) return null;
+  return writeBlocks(pageId, async (tx) => {
+    const existing = await tx.block.findFirst({ where: { id, pageId } });
+    if (!existing) return null;
 
-  if (existing.type !== updates.type) {
-    throw new BlockTypeMismatchError(existing.type, updates.type);
-  }
-
-  // `null` w aktualizacji oznacza usunięcie pola, więc nie trafia do bazy.
-  const merged = Object.fromEntries(
-    Object.entries({
-      ...(existing.data as Prisma.JsonObject),
-      ...updates.data,
-    }).filter(([, value]) => value !== null),
-  );
-
-  try {
-    return await prisma.block.update({
-      where: { id, pageId },
-      data: { data: merged },
-    });
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === "P2025") return null;
+    if (existing.type !== updates.type) {
+      throw new BlockTypeMismatchError(existing.type, updates.type);
     }
-    throw error;
-  }
+
+    // `null` w aktualizacji oznacza usunięcie pola, więc nie trafia do bazy.
+    const merged = Object.fromEntries(
+      Object.entries({
+        ...(existing.data as Prisma.JsonObject),
+        ...updates.data,
+      }).filter(([, value]) => value !== null),
+    );
+
+    return tx.block.update({ where: { id }, data: { data: merged } });
+  });
 }
 
 export async function deleteBlock(
   pageId: string,
   id: string,
 ): Promise<boolean> {
-  try {
-    await prisma.block.delete({ where: { id, pageId } });
-    return true;
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2025"
-    ) {
-      return false;
-    }
-    throw error;
-  }
+  const deleted = await writeBlocks(pageId, async (tx) => {
+    const { count } = await tx.block.deleteMany({ where: { id, pageId } });
+    return count > 0 ? true : null;
+  });
+
+  return deleted ?? false;
 }
 
 export async function reorderBlocks(
   pageId: string,
   blockIds: string[],
 ): Promise<Block[] | null> {
-  return prisma.$transaction(async (tx) => {
-    // Blokada wiersza strony ustawia równoległe zmiany kolejności w kolejkę.
-    // Bez niej dwie transakcje mogłyby się zakleszczyć na wierszach bloków.
-    const pages = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM pages WHERE id = ${pageId}::uuid FOR UPDATE
-    `;
-    if (pages.length === 0) return null;
-
+  return writeBlocks(pageId, async (tx) => {
     const existing = await tx.block.findMany({
       where: { pageId },
       select: { id: true },
@@ -119,18 +113,7 @@ export async function reorderBlocks(
     }
 
     for (const [index, id] of blockIds.entries()) {
-      try {
-        await tx.block.update({ where: { id }, data: { position: index } });
-      } catch (error) {
-        // Blok usunięty równolegle, już po porównaniu zbiorów.
-        if (
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === "P2025"
-        ) {
-          throw new BlockOrderMismatchError(pageId);
-        }
-        throw error;
-      }
+      await tx.block.update({ where: { id }, data: { position: index } });
     }
 
     return tx.block.findMany({

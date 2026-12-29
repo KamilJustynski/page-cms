@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 
 export default function PageNotFound() {
@@ -10,7 +11,7 @@ export default function PageNotFound() {
       </p>
       <Link
         href="/admin/pages"
-        className={buttonVariants({ variant: "outline", size: "lg" })}
+        className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
       >
         Wróć do listy stron
       </Link>

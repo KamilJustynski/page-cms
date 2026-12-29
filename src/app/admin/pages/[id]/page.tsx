@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { DeletePageButton } from "@/components/admin/delete-page-button";
-import { PageForm } from "@/components/admin/page-form";
+import { BlockEditor } from "@/components/admin/blocks/block-editor";
+import { GuardedLink } from "@/components/admin/navigation-guard";
 import { StatusBadge } from "@/components/admin/page-status";
-import { requireSession } from "@/lib/auth/session";
-import { getPageById } from "@/lib/repositories/pages";
-import { pageParamsSchema } from "@/lib/validation/page";
+import { cn } from "cn";
+import { buttonVariants } from "@/components/ui/button";
+import { listBlocks } from "@/lib/repositories/blocks";
+import { createBlockSchema } from "@/lib/validation/block";
+import { requireAdminPage } from "../require-admin-page";
 
 export const metadata: Metadata = { title: "Edycja strony – Page CMS" };
 
@@ -13,27 +14,34 @@ export default async function EditPagePage({
   params,
 }: PageProps<"/admin/pages/[id]">) {
   const { id } = await params;
-  await requireSession(`/admin/pages/${id}`);
-
-  if (!pageParamsSchema.safeParse({ id }).success) notFound();
-
-  const page = await getPageById(id);
-  if (!page) notFound();
-
-  const { title, slug, status } = page;
+  const page = await requireAdminPage(id);
+  const blocks = await listBlocks(id);
 
   return (
-    <div className="mx-auto flex w-full max-w-240 flex-col gap-6 px-6 py-7">
-      <div className="flex flex-wrap items-center gap-3">
+    <>
+      <div className="flex flex-wrap items-center gap-3 border-b bg-background px-6 py-4">
         <h1 className="min-w-0 text-2xl font-semibold wrap-anywhere">
-          {title}
+          {page.title}
         </h1>
-        <StatusBadge status={status} />
-        <div className="ml-auto">
-          <DeletePageButton id={id} title={title} />
-        </div>
+        <StatusBadge status={page.status} />
+        <GuardedLink
+          href={`/admin/pages/${id}/settings`}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "lg" }),
+            "ml-auto",
+          )}
+        >
+          Dane strony
+        </GuardedLink>
       </div>
-      <PageForm key={id} page={{ id, title, slug, status }} />
-    </div>
+      <BlockEditor
+        key={id}
+        pageId={id}
+        initialBlocks={blocks.map(({ id, type, data }) => ({
+          id,
+          ...createBlockSchema.parse({ type, data }),
+        }))}
+      />
+    </>
   );
 }
