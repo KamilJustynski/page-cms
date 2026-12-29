@@ -10,7 +10,7 @@ export default function PageNotFound() {
 
   return (
     <div className="mx-auto flex w-full max-w-240 flex-col items-start gap-4 px-6 py-7">
-      <h1 className="text-2xl font-semibold">Nie ma takiej strony</h1>
+      <h1 className="text-2xl font-semibold">Nie ma takiej sekcji</h1>
       <p className="text-sm text-muted-foreground">
         Mogła zostać usunięta albo link jest niepoprawny.
       </p>
@@ -18,7 +18,7 @@ export default function PageNotFound() {
         href={`/admin/sites/${siteId}/pages`}
         className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
       >
-        Wróć do listy stron
+        Wróć do listy sekcji
       </Link>
     </div>
   );

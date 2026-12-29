@@ -9,16 +9,19 @@ export type ApiResult<T> =
 export async function apiRequest<T>(
   schema: z.ZodType<T>,
   url: string,
-  method: "POST" | "PATCH" | "DELETE",
+  method: "POST" | "PUT" | "PATCH" | "DELETE",
   body?: unknown,
 ): Promise<ApiResult<T>> {
   try {
     const response = await fetch(url, {
       method,
-      ...(body !== undefined && {
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      }),
+      // Plik idzie bez zmian, wszystko inne jako JSON.
+      ...(body instanceof Blob
+        ? { body }
+        : body !== undefined && {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          }),
     });
     const json = response.status === 204 ? undefined : await response.json();
 
@@ -33,13 +36,17 @@ export async function apiRequest<T>(
 
 export function generalErrorMessage(
   problem: ProblemSchema | null,
-  notFound = "Ta strona już nie istnieje. Ktoś mógł ją usunąć.",
+  notFound = "Ta sekcja już nie istnieje. Ktoś mógł ją usunąć.",
 ): string {
   switch (problem?.code) {
     case "UNAUTHORIZED":
       return "Sesja wygasła. Zaloguj się w nowej karcie i spróbuj ponownie.";
     case "FORBIDDEN":
       return "Tylko administrator może wykonać tę operację.";
+    case "FILE_TOO_LARGE":
+      return "Plik jest za duży. Może mieć najwyżej 2 MB.";
+    case "UNSUPPORTED_FILE":
+      return "Wybierz obraz PNG, JPG lub WebP.";
     case "NOT_FOUND":
       return notFound;
     default:

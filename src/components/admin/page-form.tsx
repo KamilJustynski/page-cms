@@ -53,10 +53,10 @@ function problemErrors(
 ): Errors {
   switch (problem?.code) {
     case "SLUG_CONFLICT":
-      return { slug: "Ten adres ma już inna strona. Wybierz inny." };
+      return { slug: "Ten adres ma już inna sekcja. Wybierz inny." };
     case "SLUG_LOCKED":
       return {
-        slug: "Strona została w międzyczasie opublikowana. Odśwież widok.",
+        slug: "Sekcja została w międzyczasie opublikowana. Odśwież widok.",
       };
     default:
       return { form: generalErrorMessage(problem, notFound) };
@@ -220,8 +220,8 @@ export function PageForm({
         )}
         <p id="slug-hint" className="text-sm text-muted-foreground">
           {slugLocked
-            ? "Adres opublikowanej strony jest zablokowany, żeby nie zepsuć istniejących linków. Aby go zmienić, najpierw zapisz stronę jako szkic."
-            : "Końcówka adresu strony, np. o-nas."}
+            ? "Adres opublikowanej sekcji jest zablokowany, żeby nie zepsuć istniejących linków. Aby go zmienić, najpierw zapisz sekcję jako szkic."
+            : "Końcówka adresu sekcji, np. o-nas."}
         </p>
       </div>
 

@@ -2,10 +2,15 @@ import {
   FileTextIcon,
   HouseIcon,
   LayoutGridIcon,
+  SettingsIcon,
   type LucideIcon,
 } from "lucide-react";
 
-export type NavigationSite = { id: string; name: string };
+export type NavigationSite = {
+  id: string;
+  name: string;
+  logo: string | null;
+};
 type NavigationItem = { href: string; label: string; icon: LucideIcon };
 
 export const sitesItem: NavigationItem = {
@@ -19,7 +24,12 @@ export function siteNavigation(siteId: string): NavigationItem[] {
 
   return [
     { href: base, label: "Pulpit", icon: HouseIcon },
-    { href: `${base}/pages`, label: "Strony", icon: FileTextIcon },
+    { href: `${base}/pages`, label: "Sekcje portalu", icon: FileTextIcon },
+    {
+      href: `${base}/settings`,
+      label: "Ustawienia portalu",
+      icon: SettingsIcon,
+    },
   ];
 }
 

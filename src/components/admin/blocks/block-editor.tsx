@@ -29,7 +29,7 @@ import {
   type FieldErrors,
 } from "./block-types";
 
-const BLOCK_NOT_FOUND = "Ta sekcja już nie istnieje. Odśwież stronę.";
+const BLOCK_NOT_FOUND = "Ten blok już nie istnieje. Odśwież stronę.";
 
 type Props = {
   pageId: string;
@@ -179,7 +179,7 @@ export function BlockEditor({ pageId, initialBlocks }: Props) {
     router.refresh();
   }
 
-  // API dopisuje sekcję na końcu strony, więc w edytorze też trafia za
+  // API dopisuje blok na końcu strony, więc w edytorze też trafia za
   // zapisane, a przed pozostałe nowe.
   function markCreated(key: string, id: string) {
     const item = latest.current.find((other) => other.key === key);
@@ -217,7 +217,7 @@ export function BlockEditor({ pageId, initialBlocks }: Props) {
         `${blocksUrl}/${item.id}`,
         "DELETE",
       );
-      // 404 znaczy, że sekcji już nie ma, więc cel jest osiągnięty.
+      // 404 znaczy, że bloku już nie ma, więc cel jest osiągnięty.
       if (!result.ok && result.problem?.code !== "NOT_FOUND") {
         return generalErrorMessage(result.problem);
       }
@@ -265,7 +265,7 @@ export function BlockEditor({ pageId, initialBlocks }: Props) {
       setOrderMessage({
         text:
           result.problem?.code === "BLOCK_ORDER_MISMATCH"
-            ? "Sekcje zmieniły się w innym oknie. Odśwież stronę."
+            ? "Bloki zmieniły się w innym oknie. Odśwież stronę."
             : generalErrorMessage(result.problem),
         error: true,
       });
@@ -287,14 +287,14 @@ export function BlockEditor({ pageId, initialBlocks }: Props) {
             tabIndex={-1}
             className="text-[0.9375rem] font-semibold outline-none"
           >
-            Sekcje
+            Bloki sekcji
           </h2>
           <DropdownMenu>
             <DropdownMenuTrigger
               render={<Button variant="outline" size="lg" />}
             >
               <PlusIcon />
-              Dodaj sekcję
+              Dodaj blok
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-40">
               {blockTypeNames.map((type) => {
@@ -319,7 +319,7 @@ export function BlockEditor({ pageId, initialBlocks }: Props) {
           />
         ) : (
           <p className="px-2 text-sm text-muted-foreground">
-            Ta strona nie ma jeszcze sekcji.
+            Ta sekcja nie ma jeszcze bloków.
           </p>
         )}
 
@@ -349,9 +349,9 @@ export function BlockEditor({ pageId, initialBlocks }: Props) {
                 {definition.label}
               </h2>
               <ConfirmDeleteButton
-                label="Usuń sekcję"
-                title={`Usunąć sekcję „${definition.label}”?`}
-                description="Sekcja zniknie ze strony na stałe. Tej operacji nie można cofnąć."
+                label="Usuń blok"
+                title={`Usunąć blok „${definition.label}”?`}
+                description="Blok zniknie z sekcji na stałe. Tej operacji nie można cofnąć."
                 onConfirm={() => remove(selected.key)}
               />
             </div>
@@ -379,7 +379,7 @@ export function BlockEditor({ pageId, initialBlocks }: Props) {
                 focusableWhenDisabled
                 className="aria-disabled:opacity-50"
               >
-                {selected.saving ? "Zapisywanie…" : "Zapisz sekcję"}
+                {selected.saving ? "Zapisywanie…" : "Zapisz blok"}
               </Button>
               <span role="status" className="text-sm text-muted-foreground">
                 {selected.notice && !selected.notice.error
@@ -390,7 +390,7 @@ export function BlockEditor({ pageId, initialBlocks }: Props) {
           </form>
         ) : (
           <p className="mx-auto max-w-240 rounded-lg border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
-            Dodaj pierwszą sekcję przyciskiem „Dodaj sekcję”.
+            Dodaj pierwszy blok przyciskiem „Dodaj blok”.
           </p>
         )}
       </div>

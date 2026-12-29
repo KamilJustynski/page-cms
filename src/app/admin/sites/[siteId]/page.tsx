@@ -35,35 +35,25 @@ export default async function DashboardPage({
         <h1 className="min-w-0 text-2xl font-semibold wrap-anywhere">
           {site.name}
         </h1>
-        <div className="ml-auto flex flex-wrap gap-2">
-          {actor.role === "admin" && (
-            <Link
-              href={`/admin/sites/${siteId}/settings`}
-              className={buttonVariants({ variant: "outline", size: "lg" })}
-            >
-              Dane witryny
-            </Link>
-          )}
-          <Link
-            href={`${pagesPath}/new`}
-            className={buttonVariants({ size: "lg" })}
-          >
-            <PlusIcon aria-hidden="true" />
-            Nowa strona
-          </Link>
-        </div>
+        <Link
+          href={`${pagesPath}/new`}
+          className={buttonVariants({ size: "lg", className: "ml-auto" })}
+        >
+          <PlusIcon aria-hidden="true" />
+          Nowa sekcja
+        </Link>
       </div>
 
       {recent.length === 0 ? (
         <p className="rounded-lg border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
-          Ta witryna nie ma jeszcze żadnej strony. Dodaj pierwszą przyciskiem
-          „Nowa strona”.
+          Ta witryna nie ma jeszcze żadnej sekcji. Dodaj pierwszą przyciskiem
+          „Nowa sekcja”.
         </p>
       ) : (
         <>
           <section aria-labelledby="pages" className="flex flex-col gap-2.5">
             <h2 id="pages" className="font-semibold">
-              Strony
+              Sekcje portalu
             </h2>
             <ul className="flex flex-wrap gap-x-9 gap-y-2">
               {(["published", "draft", "archived"] as const).map((status) => {

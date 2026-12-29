@@ -23,8 +23,10 @@ import {
   createSite,
   getSiteById,
   listSites,
+  setSiteLogo,
   updateSite,
 } from "@/lib/repositories/sites";
+import { getFile, saveFile } from "@/lib/storage";
 
 const noFilters = { query: "", status: undefined };
 const hero = {
@@ -100,7 +102,47 @@ test("tylko administrator zakłada witryny i zmienia ich nazwy", async () => {
   assert.ok(await updateSite(admin, floristSite, { name: "Kwiaciarnia" }));
 });
 
-test("klient pracuje na stronach i sekcjach swojej witryny", async () => {
+test("klient zmienia ustawienia tylko swojej witryny", async () => {
+  const week = [{ open: "09:00", close: "17:00" }, ...Array(6).fill(null)];
+
+  const site = await updateSite(florist, floristSite, {
+    phone: "600 000 000",
+    color: "pink",
+    openingHours: week,
+  });
+  assert.equal(site?.phone, "600 000 000");
+  assert.equal(site?.color, "pink");
+  assert.deepEqual(site?.openingHours, week);
+
+  // Pominięte pola zostają, a `null` je usuwa.
+  const cleared = await updateSite(florist, floristSite, {
+    openingHours: null,
+  });
+  assert.equal(cleared?.openingHours, null);
+  assert.equal(cleared?.phone, "600 000 000");
+
+  assert.equal(await updateSite(florist, dentistSite, { color: "pink" }), null);
+  assert.equal((await getSiteById(admin, dentistSite))?.color, "teal");
+});
+
+test("nowe logo zastępuje plik poprzedniego, cudzego nie da się zmienić", async () => {
+  const upload = () => saveFile(new Uint8Array([1, 2, 3]), "png");
+  const first = await upload();
+  const second = await upload();
+
+  assert.equal((await setSiteLogo(florist, floristSite, first))?.logo, first);
+  assert.ok(await getFile(first));
+  assert.equal((await setSiteLogo(florist, floristSite, second))?.logo, second);
+  assert.equal(await getFile(first), null);
+
+  assert.equal(await setSiteLogo(outsider, floristSite, null), null);
+  assert.ok(await getFile(second));
+
+  assert.equal((await setSiteLogo(florist, floristSite, null))?.logo, null);
+  assert.equal(await getFile(second), null);
+});
+
+test("klient pracuje na stronach i blokach swojej witryny", async () => {
   assert.equal((await listPages(florist, floristSite))?.length, 1);
   assert.ok(await getPageById(florist, floristPage));
   assert.equal((await getPagesSummary(florist, floristSite)).recent.length, 1);
@@ -141,7 +183,7 @@ test("klient nie odczyta ani nie zmieni stron cudzej witryny", async () => {
   assert.equal(untouched?.slug, "o-nas");
 });
 
-test("klient nie odczyta ani nie zmieni sekcji cudzej witryny", async () => {
+test("klient nie odczyta ani nie zmieni bloków cudzej witryny", async () => {
   const update = { type: "hero" as const, data: { title: "X" } };
 
   assert.deepEqual(await listBlocks(florist, dentistPage), []);
@@ -152,7 +194,7 @@ test("klient nie odczyta ani nie zmieni sekcji cudzej witryny", async () => {
   );
   assert.equal(await reorderBlocks(florist, dentistPage, [dentistBlock]), null);
   assert.equal(await deleteBlock(florist, dentistPage, dentistBlock), false);
-  // Własna strona w adresie nie daje dostępu do cudzej sekcji.
+  // Własna strona w adresie nie daje dostępu do cudzego bloku.
   assert.equal(
     await patchBlock(florist, floristPage, dentistBlock, update),
     null,

@@ -14,9 +14,10 @@ import {
   updateBlockSchema,
 } from "@/lib/validation/block";
 import {
-  siteInputSchema,
+  createSiteSchema,
   siteParamsSchema,
   siteSchema,
+  updateSiteSchema,
 } from "@/lib/validation/site";
 import * as z from "zod";
 
@@ -44,7 +45,7 @@ export const openApiDocument = createDocument({
         summary: "Create a site (administrator only)",
         security: [{ sessionCookie: [] }],
         requestBody: {
-          content: { "application/json": { schema: siteInputSchema } },
+          content: { "application/json": { schema: createSiteSchema } },
         },
         responses: {
           "201": {
@@ -72,11 +73,12 @@ export const openApiDocument = createDocument({
     },
     "/api/v1/sites/{siteId}": {
       patch: {
-        summary: "Rename a site (administrator only)",
+        summary:
+          "Update site settings (only an administrator can change the name)",
         security: [{ sessionCookie: [] }],
         requestParams: { path: siteParamsSchema },
         requestBody: {
-          content: { "application/json": { schema: siteInputSchema } },
+          content: { "application/json": { schema: updateSiteSchema } },
         },
         responses: {
           "200": {
@@ -96,7 +98,75 @@ export const openApiDocument = createDocument({
             content: { "application/problem+json": { schema: problemSchema } },
           },
           "404": {
-            description: "No site with this id",
+            description: "No accessible site with this id",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "500": {
+            description: "Unexpected server error",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+        },
+      },
+    },
+    "/api/v1/sites/{siteId}/logo": {
+      put: {
+        summary: "Upload or replace the logo",
+        security: [{ sessionCookie: [] }],
+        requestParams: { path: siteParamsSchema },
+        requestBody: {
+          description: "The raw image file, up to 2 MB",
+          content: { "image/png": {}, "image/jpeg": {}, "image/webp": {} },
+        },
+        responses: {
+          "200": {
+            description: "Logo saved",
+            content: { "application/json": { schema: siteSchema } },
+          },
+          "400": {
+            description: "Invalid site id",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "401": {
+            description: "Unauthorized",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "404": {
+            description: "No accessible site with this id",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "500": {
+            description: "Unexpected server error",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "413": {
+            description: "The file is larger than 2 MB",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "415": {
+            description: "The file is not a PNG, JPEG or WebP image",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+        },
+      },
+      delete: {
+        summary: "Delete the logo",
+        security: [{ sessionCookie: [] }],
+        requestParams: { path: siteParamsSchema },
+        responses: {
+          "200": {
+            description: "Logo deleted",
+            content: { "application/json": { schema: siteSchema } },
+          },
+          "400": {
+            description: "Invalid site id",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "401": {
+            description: "Unauthorized",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "404": {
+            description: "No accessible site with this id",
             content: { "application/problem+json": { schema: problemSchema } },
           },
           "500": {

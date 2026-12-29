@@ -7,7 +7,7 @@ import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { requireAdminPage } from "../../require-admin-page";
 
-export const metadata: Metadata = { title: "Dane strony – Page CMS" };
+export const metadata: Metadata = { title: "Dane sekcji – Page CMS" };
 
 export default async function PageSettingsPage({
   params,
@@ -29,7 +29,7 @@ export default async function PageSettingsPage({
             href={`/admin/sites/${siteId}/pages/${id}`}
             className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
           >
-            Wróć do sekcji
+            Wróć do bloków
           </Link>
         </div>
       </div>

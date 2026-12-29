@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Trash2Icon } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -17,6 +18,8 @@ type Props = {
   label: string;
   title: string;
   description: string;
+  // Zamiast napisu pokazuje ikonę kosza z tą nazwą dla czytnika i w dymku.
+  iconLabel?: string;
   // Zwraca komunikat błędu albo `null`. Po udanym usunięciu okno znika razem
   // z elementem, którego dotyczyło.
   onConfirm: () => Promise<string | null>;
@@ -26,6 +29,7 @@ export function ConfirmDeleteButton({
   label,
   title,
   description,
+  iconLabel,
   onConfirm,
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -51,10 +55,16 @@ export function ConfirmDeleteButton({
     >
       <AlertDialogTrigger
         render={
-          <Button variant="ghost" size="lg" className="text-destructive" />
+          <Button
+            variant="ghost"
+            size={iconLabel ? "icon-lg" : "lg"}
+            aria-label={iconLabel}
+            title={iconLabel}
+            className="cursor-pointer text-destructive"
+          />
         }
       >
-        {label}
+        {iconLabel ? <Trash2Icon aria-hidden="true" /> : label}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

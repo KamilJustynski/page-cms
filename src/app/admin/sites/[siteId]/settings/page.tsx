@@ -1,21 +1,35 @@
 import type { Metadata } from "next";
-import { SiteForm } from "@/components/admin/site-form";
-import { requireAdmin } from "@/lib/auth/session";
+import { SiteSettingsForm } from "@/components/admin/site-settings/site-settings-form";
+import { openingHoursSchema } from "@/lib/validation/site";
 import { requireAdminSite } from "../../require-admin-site";
 
-export const metadata: Metadata = { title: "Dane witryny – Page CMS" };
+export const metadata: Metadata = { title: "Ustawienia portalu – Page CMS" };
 
 export default async function SiteSettingsPage({
   params,
 }: PageProps<"/admin/sites/[siteId]/settings">) {
   const { siteId } = await params;
-  await requireAdmin(`/admin/sites/${siteId}/settings`);
-  const { site } = await requireAdminSite(siteId, "/settings");
+  const { actor, site } = await requireAdminSite(siteId, "/settings");
 
   return (
     <div className="mx-auto flex w-full max-w-240 flex-col gap-6 px-6 py-7">
-      <h1 className="text-2xl font-semibold">Dane witryny</h1>
-      <SiteForm key={site.id} site={{ id: site.id, name: site.name }} />
+      <SiteSettingsForm
+        key={siteId}
+        siteId={siteId}
+        logo={site.logo}
+        canRename={actor.role === "admin"}
+        site={{
+          name: site.name,
+          phone: site.phone,
+          email: site.email,
+          street: site.street,
+          postalCode: site.postalCode,
+          city: site.city,
+          openingHours: openingHoursSchema.nullable().parse(site.openingHours),
+          color: site.color,
+          shape: site.shape,
+        }}
+      />
     </div>
   );
 }

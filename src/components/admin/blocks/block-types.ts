@@ -33,7 +33,7 @@ type BlockDefinition<Data> = {
   Form: ComponentType<BlockFormProps<Data>>;
 };
 
-// Nowy typ sekcji: schemat w `lib/validation/block.ts`, formularz i wpis tutaj.
+// Nowy typ bloku: schemat w `lib/validation/block.ts`, formularz i wpis tutaj.
 export const blockTypes: {
   [Type in BlockType]: BlockDefinition<BlockData<Type>>;
 } = {

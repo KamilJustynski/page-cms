@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PlusIcon } from "lucide-react";
+import { DeletePageButton } from "@/components/admin/delete-page-button";
 import { PageFilters } from "@/components/admin/page-filters";
 import { StatusBadge } from "@/components/admin/page-status";
 import { buttonVariants } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { searchPages } from "@/lib/repositories/pages";
 import { pageFiltersSchema } from "@/lib/validation/page";
 import { requireAdminSite } from "../../require-admin-site";
 
-export const metadata: Metadata = { title: "Strony – Page CMS" };
+export const metadata: Metadata = { title: "Sekcje portalu – Page CMS" };
 
 export default async function PagesPage({
   params,
@@ -26,13 +27,13 @@ export default async function PagesPage({
   return (
     <div className="mx-auto flex w-full max-w-310 flex-col gap-6 px-6 py-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Strony</h1>
+        <h1 className="text-2xl font-semibold">Sekcje portalu</h1>
         <Link
           href={`/admin/sites/${siteId}/pages/new`}
           className={buttonVariants({ size: "lg" })}
         >
           <PlusIcon aria-hidden="true" />
-          Nowa strona
+          Nowa sekcja
         </Link>
       </div>
 
@@ -41,8 +42,8 @@ export default async function PagesPage({
       {pages.length === 0 ? (
         <p className="rounded-lg border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
           {filtered
-            ? "Żadna strona nie pasuje do tych filtrów."
-            : "Nie ma jeszcze żadnej strony. Dodaj pierwszą przyciskiem „Nowa strona”."}
+            ? "Żadna sekcja nie pasuje do tych filtrów."
+            : "Nie ma jeszcze żadnej sekcji. Dodaj pierwszą przyciskiem „Nowa sekcja”."}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-lg border bg-card">
@@ -60,6 +61,9 @@ export default async function PagesPage({
                 </th>
                 <th scope="col" className="px-4 py-2.5 font-medium">
                   Zmieniono
+                </th>
+                <th scope="col" className="relative w-0">
+                  <span className="sr-only">Usuwanie</span>
                 </th>
               </tr>
             </thead>
@@ -88,6 +92,17 @@ export default async function PagesPage({
                     <time dateTime={page.updatedAt.toISOString()}>
                       {dateFormat.format(page.updatedAt)}
                     </time>
+                  </td>
+                  <td className="px-2">
+                    {/* `relative` wynosi przycisk nad link całego wiersza. */}
+                    <div className="relative flex">
+                      <DeletePageButton
+                        siteId={siteId}
+                        id={page.id}
+                        title={page.title}
+                        inTable
+                      />
+                    </div>
                   </td>
                 </tr>
               ))}

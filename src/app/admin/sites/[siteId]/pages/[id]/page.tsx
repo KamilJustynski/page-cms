@@ -8,7 +8,7 @@ import { listBlocks } from "@/lib/repositories/blocks";
 import { createBlockSchema } from "@/lib/validation/block";
 import { requireAdminPage } from "../require-admin-page";
 
-export const metadata: Metadata = { title: "Edycja strony – Page CMS" };
+export const metadata: Metadata = { title: "Edycja sekcji – Page CMS" };
 
 export default async function EditPagePage({
   params,
@@ -31,7 +31,7 @@ export default async function EditPagePage({
             "ml-auto",
           )}
         >
-          Dane strony
+          Dane sekcji
         </GuardedLink>
       </div>
       <BlockEditor

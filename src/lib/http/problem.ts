@@ -2,7 +2,9 @@ import * as z from "zod";
 import type { ProblemSchema } from "../validation/page";
 import {
   BlockTypeMismatchError,
+  FileTooLargeError,
   ForbiddenError,
+  UnsupportedFileError,
   SlugConflictError,
   SlugLockedError,
   BlockOrderMismatchError,
@@ -55,6 +57,24 @@ export function errorProblem(error: unknown, detail: string): Response {
       status: 403,
       detail: error.message,
       code: "FORBIDDEN",
+    });
+  }
+
+  if (error instanceof FileTooLargeError) {
+    return problemResponse({
+      title: "Content Too Large",
+      status: 413,
+      detail: error.message,
+      code: "FILE_TOO_LARGE",
+    });
+  }
+
+  if (error instanceof UnsupportedFileError) {
+    return problemResponse({
+      title: "Unsupported Media Type",
+      status: 415,
+      detail: error.message,
+      code: "UNSUPPORTED_FILE",
     });
   }
 

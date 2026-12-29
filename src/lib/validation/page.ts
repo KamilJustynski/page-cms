@@ -57,6 +57,8 @@ export const problemSchema = z
       "INVALID_DATA",
       "UNAUTHORIZED",
       "FORBIDDEN",
+      "FILE_TOO_LARGE",
+      "UNSUPPORTED_FILE",
       "BLOCK_TYPE_MISMATCH",
       "BLOCK_ORDER_MISMATCH",
     ]),
