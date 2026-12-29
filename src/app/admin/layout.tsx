@@ -19,10 +19,9 @@ export const metadata: Metadata = {
 // na każdej stronie panelu.
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const [actor, cookieStore] = await Promise.all([getActor(), cookies()]);
-  const sites = (actor ? await listSites(actor) : []).map(({ id, name }) => ({
-    id,
-    name,
-  }));
+  const sites = (actor ? await listSites(actor) : []).map(
+    ({ id, name, logo }) => ({ id, name, logo }),
+  );
   // Klient z jedną witryną trafia od razu do niej, więc nie potrzebuje listy.
   const showSites = actor?.role === "admin" || sites.length > 1;
 
@@ -32,9 +31,11 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         <SidebarProvider
           defaultOpen={cookieStore.get("sidebar_state")?.value !== "false"}
         >
-          <AdminSidebar showSites={showSites} />
+          <AdminSidebar sites={sites} showSites={showSites} />
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
+            {/* Linia jako cień, bo ramka przesuwa środek paska o pół piksela
+                i ikony rozjeżdżają się z tekstem. */}
+            <header className="flex h-14 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
               <SidebarTrigger />
               <CurrentSection sites={sites} showSites={showSites} />
               <div className="ml-auto flex min-w-0 items-center gap-1">

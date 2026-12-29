@@ -1,8 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
 import { ChevronDownIcon, LogOutIcon, UserIcon } from "lucide-react";
-import { logout } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,12 +8,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-import { useNavigationGuard } from "./navigation-guard";
+import { useLogout } from "./use-logout";
 
 export function UserMenu({ email }: { email: string }) {
-  const [pending, startTransition] = useTransition();
-  const { leave } = useNavigationGuard();
+  const { logout, pending } = useLogout();
 
   return (
     <DropdownMenu>
@@ -24,19 +20,16 @@ export function UserMenu({ email }: { email: string }) {
           <Button
             variant="ghost"
             size="lg"
-            className="min-w-0 shrink font-normal"
+            className="min-w-0 shrink text-[0.9375rem]/5 font-normal"
           />
         }
       >
-        <UserIcon />
+        <UserIcon className="size-5" />
         <span className="truncate">{email}</span>
         <ChevronDownIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
-        <DropdownMenuItem
-          disabled={pending}
-          onClick={() => leave(() => startTransition(() => logout()))}
-        >
+        <DropdownMenuItem disabled={pending} onClick={logout}>
           <LogOutIcon />
           Wyloguj się
         </DropdownMenuItem>

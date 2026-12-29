@@ -6,7 +6,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type NavigationSite = { id: string; name: string };
+export type NavigationSite = {
+  id: string;
+  name: string;
+  logo: string | null;
+};
 type NavigationItem = { href: string; label: string; icon: LucideIcon };
 
 export const sitesItem: NavigationItem = {

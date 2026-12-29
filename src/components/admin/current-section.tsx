@@ -32,7 +32,7 @@ export function CurrentSection({
 
   return (
     <nav aria-label="Ścieżka" className="min-w-0">
-      <ol className="flex min-w-0 items-center gap-2 text-sm font-medium">
+      <ol className="flex min-w-0 items-center gap-2 text-[0.9375rem]/5 font-medium">
         {items.map(({ href, label }, index) => (
           <li key={href} className="flex min-w-0 items-center gap-2">
             {index > 0 && (

@@ -13,8 +13,8 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       className="cursor-pointer"
     >
-      <MoonIcon aria-hidden="true" className="dark:hidden" />
-      <SunIcon aria-hidden="true" className="hidden dark:block" />
+      <MoonIcon aria-hidden="true" className="size-5 dark:hidden" />
+      <SunIcon aria-hidden="true" className="hidden size-5 dark:block" />
       <span className="sr-only dark:hidden">Włącz ciemny motyw</span>
       <span className="sr-only hidden dark:inline">Włącz jasny motyw</span>
     </Button>
