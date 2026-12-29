@@ -89,3 +89,4 @@ export type HeroData = z.infer<typeof heroDataSchema>;
 export type RichTextData = z.infer<typeof richTextDataSchema>;
 export type CreateBlockInput = z.infer<typeof createBlockSchema>;
 export type UpdateBlockInput = z.infer<typeof updateBlockSchema>;
+export type BlockType = CreateBlockInput["type"];

@@ -11,8 +11,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+import { useNavigationGuard } from "./navigation-guard";
+
 export function UserMenu({ email }: { email: string }) {
   const [pending, startTransition] = useTransition();
+  const { confirmLeave } = useNavigationGuard();
 
   return (
     <DropdownMenu>
@@ -32,7 +35,9 @@ export function UserMenu({ email }: { email: string }) {
       <DropdownMenuContent align="end" className="min-w-48">
         <DropdownMenuItem
           disabled={pending}
-          onClick={() => startTransition(() => logout())}
+          onClick={() => {
+            if (confirmLeave()) startTransition(() => logout());
+          }}
         >
           <LogOutIcon />
           Wyloguj się
