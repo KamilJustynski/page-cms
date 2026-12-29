@@ -1,14 +1,15 @@
-import { auth } from "@/auth";
+import type { Actor } from "@/lib/auth/access";
+import { getActor } from "@/lib/auth/session";
 import { problemResponse } from "@/lib/http/problem";
 
-export async function requireAuth(): Promise<Response | null> {
-  const session = await auth();
-  if (session) return null;
-
-  return problemResponse({
-    title: "Unauthorized",
-    status: 401,
-    detail: "Authentication required",
-    code: "UNAUTHORIZED",
-  });
+export async function requireAuth(): Promise<Actor | Response> {
+  return (
+    (await getActor()) ??
+    problemResponse({
+      title: "Unauthorized",
+      status: 401,
+      detail: "Authentication required",
+      code: "UNAUTHORIZED",
+    })
+  );
 }

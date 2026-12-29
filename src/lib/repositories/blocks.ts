@@ -1,12 +1,16 @@
 import type { Block } from "@/generated/prisma/client";
+import { accessibleSites, type Actor } from "@/lib/auth/access";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 import { CreateBlockInput, UpdateBlockInput } from "../validation/block";
 import { BlockTypeMismatchError, BlockOrderMismatchError } from "../errors";
 
-export async function listBlocks(pageId: string): Promise<Block[]> {
+export async function listBlocks(
+  actor: Actor,
+  pageId: string,
+): Promise<Block[]> {
   return prisma.block.findMany({
-    where: { pageId },
+    where: { pageId, page: { site: accessibleSites(actor) } },
     orderBy: { position: "asc" },
   });
 }
@@ -14,12 +18,19 @@ export async function listBlocks(pageId: string): Promise<Block[]> {
 // Wspólna ramka dla zapisów sekcji. Blokada wiersza strony ustawia równoległe
 // zapisy w kolejkę: kolejność nie zakleszcza się na wierszach bloków, a dwie
 // nowe sekcje nie dostają tej samej pozycji. Udany zapis odświeża datę strony.
-// `null` oznacza brak strony albo to, że `write` nie znalazło bloku.
+// `null` oznacza brak strony (lub dostępu do niej) albo to, że `write` nie znalazło bloku.
 async function writeBlocks<T>(
+  actor: Actor,
   pageId: string,
   write: (tx: Prisma.TransactionClient) => Promise<T | null>,
 ): Promise<T | null> {
   return prisma.$transaction(async (tx) => {
+    const accessible = await tx.page.findUnique({
+      where: { id: pageId, site: accessibleSites(actor) },
+      select: { id: true },
+    });
+    if (!accessible) return null;
+
     const pages = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM pages WHERE id = ${pageId}::uuid FOR UPDATE
     `;
@@ -37,12 +48,13 @@ async function writeBlocks<T>(
 }
 
 export async function createBlock(
+  actor: Actor,
   pageId: string,
   input: CreateBlockInput,
 ): Promise<Block | null> {
   const { type, data } = input;
 
-  return writeBlocks(pageId, async (tx) => {
+  return writeBlocks(actor, pageId, async (tx) => {
     const last = await tx.block.aggregate({
       where: { pageId },
       _max: { position: true },
@@ -54,11 +66,12 @@ export async function createBlock(
 }
 
 export async function patchBlock(
+  actor: Actor,
   pageId: string,
   id: string,
   updates: UpdateBlockInput,
 ): Promise<Block | null> {
-  return writeBlocks(pageId, async (tx) => {
+  return writeBlocks(actor, pageId, async (tx) => {
     const existing = await tx.block.findFirst({ where: { id, pageId } });
     if (!existing) return null;
 
@@ -79,10 +92,11 @@ export async function patchBlock(
 }
 
 export async function deleteBlock(
+  actor: Actor,
   pageId: string,
   id: string,
 ): Promise<boolean> {
-  const deleted = await writeBlocks(pageId, async (tx) => {
+  const deleted = await writeBlocks(actor, pageId, async (tx) => {
     const { count } = await tx.block.deleteMany({ where: { id, pageId } });
     return count > 0 ? true : null;
   });
@@ -91,10 +105,11 @@ export async function deleteBlock(
 }
 
 export async function reorderBlocks(
+  actor: Actor,
   pageId: string,
   blockIds: string[],
 ): Promise<Block[] | null> {
-  return writeBlocks(pageId, async (tx) => {
+  return writeBlocks(actor, pageId, async (tx) => {
     const existing = await tx.block.findMany({
       where: { pageId },
       select: { id: true },

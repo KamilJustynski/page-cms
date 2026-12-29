@@ -11,9 +11,10 @@ export const metadata: Metadata = { title: "Dane strony – Page CMS" };
 
 export default async function PageSettingsPage({
   params,
-}: PageProps<"/admin/pages/[id]/settings">) {
-  const { id } = await params;
-  const { title, slug, status } = await requireAdminPage(id, "/settings");
+}: PageProps<"/admin/sites/[siteId]/pages/[id]/settings">) {
+  const { siteId, id } = await params;
+  const { page } = await requireAdminPage(siteId, id, "/settings");
+  const { title, slug, status } = page;
 
   return (
     <div className="mx-auto flex w-full max-w-240 flex-col gap-6 px-6 py-7">
@@ -23,16 +24,16 @@ export default async function PageSettingsPage({
         </h1>
         <StatusBadge status={status} />
         <div className="ml-auto flex flex-wrap gap-2">
-          <DeletePageButton id={id} title={title} />
+          <DeletePageButton siteId={siteId} id={id} title={title} />
           <Link
-            href={`/admin/pages/${id}`}
+            href={`/admin/sites/${siteId}/pages/${id}`}
             className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
           >
             Wróć do sekcji
           </Link>
         </div>
       </div>
-      <PageForm key={id} page={{ id, title, slug, status }} />
+      <PageForm key={id} siteId={siteId} page={{ id, title, slug, status }} />
     </div>
   );
 }

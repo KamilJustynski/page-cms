@@ -19,8 +19,8 @@ async function main() {
 
   const user = await prisma.user.upsert({
     where: { email },
-    update: {},
-    create: { email, passwordHash },
+    update: { role: "admin" },
+    create: { email, passwordHash, role: "admin" },
   });
 
   console.log(`Admin ready: ${user.email}`);

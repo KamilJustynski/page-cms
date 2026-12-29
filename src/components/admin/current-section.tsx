@@ -1,25 +1,60 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { isActive, navigation } from "./navigation";
+import { useParams, usePathname } from "next/navigation";
+import {
+  activeItem,
+  siteNavigation,
+  sitesItem,
+  type NavigationSite,
+} from "./navigation";
 import { GuardedLink } from "./navigation-guard";
 
-export function CurrentSection() {
+export function CurrentSection({
+  sites,
+  showSites,
+}: {
+  sites: NavigationSite[];
+  showSites: boolean;
+}) {
   const pathname = usePathname();
-  const section = navigation.find(({ href }) => isActive(href, pathname));
+  const { siteId } = useParams<{ siteId?: string }>();
+  const site = sites.find(({ id }) => id === siteId);
+  const section = site && activeItem(siteNavigation(site.id), pathname);
 
-  if (!section) return null;
+  const items = [
+    ...(showSites ? [sitesItem] : []),
+    ...(site ? [{ href: `/admin/sites/${site.id}`, label: site.name }] : []),
+    // Pulpit jest początkiem witryny, więc wystarczy jej nazwa.
+    ...(section && section.href !== `/admin/sites/${site.id}` ? [section] : []),
+  ];
 
-  if (section.href === pathname) {
-    return <span className="text-sm font-medium">{section.label}</span>;
-  }
+  if (items.length === 0) return null;
 
   return (
-    <GuardedLink
-      href={section.href}
-      className="text-sm font-medium underline-offset-4 hover:underline"
-    >
-      {section.label}
-    </GuardedLink>
+    <nav aria-label="Ścieżka" className="min-w-0">
+      <ol className="flex min-w-0 items-center gap-2 text-sm font-medium">
+        {items.map(({ href, label }, index) => (
+          <li key={href} className="flex min-w-0 items-center gap-2">
+            {index > 0 && (
+              <span aria-hidden="true" className="text-muted-foreground">
+                /
+              </span>
+            )}
+            {href === pathname ? (
+              <span aria-current="page" className="truncate">
+                {label}
+              </span>
+            ) : (
+              <GuardedLink
+                href={href}
+                className="truncate underline-offset-4 hover:underline"
+              >
+                {label}
+              </GuardedLink>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }

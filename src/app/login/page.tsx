@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { safeCallbackPath } from "@/lib/auth/callback-url";
-import { getSession } from "@/lib/auth/session";
+import { getActor } from "@/lib/auth/session";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = {
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const callbackUrl = safeCallbackPath((await searchParams).callbackUrl);
 
-  if (await getSession()) redirect(callbackUrl);
+  if (await getActor()) redirect(callbackUrl);
 
   return (
     <main className="flex flex-1 items-center justify-center bg-sidebar p-6">

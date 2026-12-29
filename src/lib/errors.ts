@@ -1,3 +1,11 @@
+export class ForbiddenError extends Error {
+  constructor() {
+    super("Only an administrator can do this.");
+    this.name = "ForbiddenError";
+    Object.setPrototypeOf(this, ForbiddenError.prototype);
+  }
+}
+
 export class SlugConflictError extends Error {
   constructor(public readonly slug: string) {
     super(

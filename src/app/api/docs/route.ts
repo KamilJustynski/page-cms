@@ -1,5 +1,5 @@
 import { ApiReference } from "@scalar/nextjs-api-reference";
-import { auth } from "@/auth";
+import { getActor } from "@/lib/auth/session";
 
 const reference = ApiReference({
   url: "/api/openapi",
@@ -7,9 +7,7 @@ const reference = ApiReference({
 });
 
 export async function GET(request: Request) {
-  const session = await auth();
-
-  if (!session) {
+  if (!(await getActor())) {
     const signInUrl = new URL("/login", request.url);
     signInUrl.searchParams.set("callbackUrl", "/api/docs");
     return Response.redirect(signInUrl);
