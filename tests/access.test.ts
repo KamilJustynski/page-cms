@@ -14,6 +14,7 @@ import {
   createPage,
   deletePage,
   getPageById,
+  getPagesSummary,
   listPages,
   patchPage,
   searchPages,
@@ -102,6 +103,7 @@ test("tylko administrator zakłada witryny i zmienia ich nazwy", async () => {
 test("klient pracuje na stronach i sekcjach swojej witryny", async () => {
   assert.equal((await listPages(florist, floristSite))?.length, 1);
   assert.ok(await getPageById(florist, floristPage));
+  assert.equal((await getPagesSummary(florist, floristSite)).recent.length, 1);
   assert.ok(await patchPage(florist, floristPage, { title: "Nowy tytuł" }));
 
   const block = await createBlock(florist, floristPage, hero);
@@ -121,6 +123,10 @@ test("klient nie odczyta ani nie zmieni stron cudzej witryny", async () => {
 
   assert.equal(await listPages(florist, dentistSite), null);
   assert.deepEqual(await searchPages(florist, dentistSite, noFilters), []);
+  assert.deepEqual(await getPagesSummary(florist, dentistSite), {
+    counts: { published: 0, draft: 0, archived: 0 },
+    recent: [],
+  });
   assert.equal(await createPage(florist, dentistSite, page), null);
   assert.equal(await getPageById(florist, dentistPage), null);
   assert.equal(await patchPage(florist, dentistPage, { title: "X" }), null);
@@ -155,6 +161,27 @@ test("klient nie odczyta ani nie zmieni sekcji cudzej witryny", async () => {
 
   const [block] = await listBlocks(admin, dentistPage);
   assert.deepEqual(block?.data, hero.data);
+});
+
+test("pulpit liczy strony tylko jednej witryny", async () => {
+  const site = await createSite(admin, { name: "Pulpit" });
+  for (const [index, status] of (
+    ["published", "published", "draft", "draft", "draft", "archived"] as const
+  ).entries()) {
+    const slug = `strona-${index}`;
+    await createPage(admin, site.id, { title: slug, slug, status });
+  }
+
+  // Edycja najstarszej strony przenosi ją na początek listy.
+  const oldest = (await listPages(admin, site.id))!.at(-1)!;
+  await patchPage(admin, oldest.id, { title: "Zmieniona" });
+
+  const { counts, recent } = await getPagesSummary(admin, site.id);
+  assert.deepEqual(counts, { published: 2, draft: 3, archived: 1 });
+  assert.deepEqual(
+    recent.map(({ slug }) => slug),
+    ["strona-0", "strona-5", "strona-4", "strona-3", "strona-2"],
+  );
 });
 
 test("ten sam adres może powtórzyć się w innej witrynie, ale nie w tej samej", async () => {

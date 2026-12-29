@@ -4,17 +4,12 @@ import { PlusIcon } from "lucide-react";
 import { PageFilters } from "@/components/admin/page-filters";
 import { StatusBadge } from "@/components/admin/page-status";
 import { buttonVariants } from "@/components/ui/button";
+import { dateFormat } from "@/lib/date";
 import { searchPages } from "@/lib/repositories/pages";
 import { pageFiltersSchema } from "@/lib/validation/page";
 import { requireAdminSite } from "../../require-admin-site";
 
 export const metadata: Metadata = { title: "Strony – Page CMS" };
-
-const dateFormat = new Intl.DateTimeFormat("pl-PL", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Europe/Warsaw",
-});
 
 export default async function PagesPage({
   params,

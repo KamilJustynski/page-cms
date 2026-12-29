@@ -4,6 +4,7 @@ import { SlugConflictError, SlugLockedError } from "@/lib/errors";
 import type {
   CreatePageInput,
   PageFilters,
+  Status,
   UpdatePageInput,
 } from "@/lib/validation/page";
 import { prisma } from "@/lib/prisma";
@@ -47,6 +48,26 @@ export async function searchPages(
     },
     orderBy: { updatedAt: "desc" },
   });
+}
+
+// Dane na pulpit witryny: liczba stron w każdym statusie i ostatnio zmienione.
+export async function getPagesSummary(actor: Actor, siteId: string) {
+  const where = { siteId, site: accessibleSites(actor) };
+  const [groups, recent] = await Promise.all([
+    prisma.page.groupBy({ by: ["status"], where, _count: true }),
+    prisma.page.findMany({ where, orderBy: { updatedAt: "desc" }, take: 5 }),
+  ]);
+  const count = (status: Status) =>
+    groups.find((group) => group.status === status)?._count ?? 0;
+
+  return {
+    counts: {
+      published: count("published"),
+      draft: count("draft"),
+      archived: count("archived"),
+    },
+    recent,
+  };
 }
 
 export async function createPage(
