@@ -1,11 +1,38 @@
 import type { Page } from "@/generated/prisma/client";
-import { SlugConflictError } from "@/lib/errors";
-import type { CreatePageInput, UpdatePageInput } from "@/lib/validation/page";
+import { SlugConflictError, SlugLockedError } from "@/lib/errors";
+import type {
+  CreatePageInput,
+  PageFilters,
+  UpdatePageInput,
+} from "@/lib/validation/page";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 
 export async function listPages(): Promise<Page[]> {
   return prisma.page.findMany({ orderBy: { createdAt: "desc" } });
+}
+
+// Lista dla panelu: ostatnio zmienione na górze.
+export async function searchPages({
+  query,
+  status,
+}: PageFilters): Promise<Page[]> {
+  // Prisma nie zabezpiecza znaków specjalnych LIKE, więc bez tego
+  // wpisanie "_" albo "%" pasowałoby do każdej strony.
+  const text = query.replace(/[\\%_]/g, "\\$&");
+
+  return prisma.page.findMany({
+    where: {
+      status,
+      ...(text && {
+        OR: [
+          { title: { contains: text, mode: "insensitive" } },
+          { slug: { contains: text, mode: "insensitive" } },
+        ],
+      }),
+    },
+    orderBy: { updatedAt: "desc" },
+  });
 }
 
 export async function createPage(page: CreatePageInput): Promise<Page> {
@@ -36,12 +63,23 @@ export async function patchPage(
 
   try {
     return await prisma.page.update({
-      where: { id },
+      where: {
+        id,
+        // Warunek jest częścią zapisu, więc publikacja w innej karcie
+        // nie wciśnie się między sprawdzenie a zmianę adresu.
+        ...(slug !== undefined && {
+          OR: [{ slug }, { status: { not: "published" } }],
+        }),
+      },
       data: { slug, title, status },
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === "P2025") return null;
+      if (error.code === "P2025") {
+        const lockedPage = slug !== undefined && (await getPageById(id));
+        if (lockedPage) throw new SlugLockedError();
+        return null;
+      }
       if (error.code === "P2002" && slug) throw new SlugConflictError(slug);
     }
     throw error;

@@ -3,6 +3,7 @@ import type { ProblemSchema } from "../validation/page";
 import {
   BlockTypeMismatchError,
   SlugConflictError,
+  SlugLockedError,
   BlockOrderMismatchError,
 } from "@/lib/errors";
 
@@ -53,6 +54,15 @@ export function errorProblem(error: unknown, detail: string): Response {
       status: 409,
       detail: error.message,
       code: "SLUG_CONFLICT",
+    });
+  }
+
+  if (error instanceof SlugLockedError) {
+    return problemResponse({
+      title: "Conflict",
+      status: 409,
+      detail: error.message,
+      code: "SLUG_LOCKED",
     });
   }
 

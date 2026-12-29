@@ -8,6 +8,17 @@ export class SlugConflictError extends Error {
   }
 }
 
+export class SlugLockedError extends Error {
+  constructor() {
+    super(
+      `The slug of a published page cannot be changed. ` +
+        `Change the page's status first, then update the slug.`,
+    );
+    this.name = "SlugLockedError";
+    Object.setPrototypeOf(this, SlugLockedError.prototype);
+  }
+}
+
 export class BlockTypeMismatchError extends Error {
   constructor(
     public readonly existingType: string,

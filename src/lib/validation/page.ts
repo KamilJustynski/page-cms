@@ -51,6 +51,7 @@ export const problemSchema = z
       "SERVER_ERROR",
       "INVALID_JSON",
       "SLUG_CONFLICT",
+      "SLUG_LOCKED",
       "NOT_FOUND",
       "INVALID_DATA",
       "UNAUTHORIZED",
@@ -67,7 +68,20 @@ export const pageParamsSchema = z.object({
   id: z.uuid("Page id must be a valid UUID"),
 });
 
+// Filtry pochodzą z adresu, więc błędna wartość jest pomijana, a nie zgłaszana.
+export const pageFiltersSchema = z.object({
+  query: z
+    .string()
+    .trim()
+    .max(100)
+    // Postgres nie przyjmuje bajtu zerowego w tekście.
+    .refine((text) => !text.includes("\0"))
+    .catch(""),
+  status: statusEnum.optional().catch(undefined),
+});
+
 export type CreatePageInput = z.infer<typeof createPageSchema>;
 export type UpdatePageInput = z.infer<typeof updatePageSchema>;
 export type Status = z.infer<typeof statusEnum>;
 export type ProblemSchema = z.infer<typeof problemSchema>;
+export type PageFilters = z.infer<typeof pageFiltersSchema>;

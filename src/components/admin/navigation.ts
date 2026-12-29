@@ -1,9 +1,10 @@
-import { HouseIcon, type LucideIcon } from "lucide-react";
+import { FileTextIcon, HouseIcon, type LucideIcon } from "lucide-react";
 
 type NavigationItem = { href: string; label: string; icon: LucideIcon };
 
 export const navigation: NavigationItem[] = [
   { href: "/admin", label: "Pulpit", icon: HouseIcon },
+  { href: "/admin/pages", label: "Strony", icon: FileTextIcon },
 ];
 
 // `/admin` jest początkiem każdego adresu panelu, więc musi pasować dokładnie.
