@@ -81,6 +81,8 @@ function Hero({
     return (
       <div
         // Sięga krawędzi okna, choć sekcja ma ograniczoną szerokość.
+        // Podgląd w panelu rysuje po tym atrybucie ramkę na całym zdjęciu.
+        data-full-width
         className={`relative mx-[calc(50%-50cqw)] flex w-[100cqw] items-center py-16 ${
           lead
             ? "min-h-[clamp(28rem,50vw,44rem)]"
