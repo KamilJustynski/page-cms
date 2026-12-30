@@ -4,14 +4,43 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { HeroData } from "@/lib/validation/block";
 import { BlockField, fieldProps } from "./block-field";
+import { LayoutPicker } from "../layout-picker";
+import { heroThumbnails } from "../layout-thumbnails";
 import type { BlockFormProps } from "./block-types";
 
 const TITLE_MAX = 100;
 const TEXT_MAX = 300;
 
+const layouts = [
+  {
+    value: "opening",
+    label: "Duży początek strony",
+    thumbnail: heroThumbnails.opening,
+  },
+  {
+    value: "photoRight",
+    label: "Zdjęcie po prawej",
+    thumbnail: heroThumbnails.photoRight,
+  },
+  {
+    value: "photoLeft",
+    label: "Zdjęcie po lewej",
+    thumbnail: heroThumbnails.photoLeft,
+  },
+] as const;
+
 export function HeroForm({ data, errors, onChange }: BlockFormProps<HeroData>) {
   return (
     <>
+      <LayoutPicker
+        name="block-layout"
+        legend="Układ"
+        hint={data.image ? undefined : "Zdjęcie dodasz na dole formularza."}
+        options={[...layouts]}
+        value={data.layout}
+        onChange={(layout) => onChange({ ...data, layout })}
+      />
+
       <BlockField
         id="block-title"
         label="Tytuł"
@@ -48,15 +77,15 @@ export function HeroForm({ data, errors, onChange }: BlockFormProps<HeroData>) {
 
       <BlockField
         id="block-image"
-        label="Obrazek"
-        note="opcjonalny"
+        label="Zdjęcie"
+        note="opcjonalne"
         error={errors.image}
       >
         <div className="flex flex-wrap gap-2">
           <Input
             {...fieldProps("block-image", errors.image)}
             value={data.image ?? ""}
-            placeholder="https://… lub /obrazek.jpg"
+            placeholder="https://… lub /zdjecie.jpg"
             onChange={(e) =>
               onChange({ ...data, image: e.target.value || undefined })
             }
@@ -72,7 +101,7 @@ export function HeroForm({ data, errors, onChange }: BlockFormProps<HeroData>) {
                 document.getElementById("block-image")?.focus();
               }}
             >
-              Usuń obrazek
+              Usuń zdjęcie
             </Button>
           )}
         </div>

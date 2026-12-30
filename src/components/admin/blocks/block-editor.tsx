@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { arrayMove } from "@dnd-kit/sortable";
 import { PlusIcon } from "lucide-react";
@@ -12,13 +12,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { SectionTitleLayout } from "@/generated/prisma/enums";
 import { apiRequest, generalErrorMessage } from "@/lib/http/api-client";
+import type { PublicBlock } from "@/lib/repositories/public-site";
 import {
   blockSchema,
+  heroDataSchema,
   type BlockType,
   type CreateBlockInput,
 } from "@/lib/validation/block";
+import { pageSchema } from "@/lib/validation/page";
 import { ConfirmDeleteButton } from "../confirm-delete-button";
+import { LayoutPicker } from "../layout-picker";
+import { titleThumbnails } from "../layout-thumbnails";
 import { useUnsavedChanges } from "../navigation-guard";
 import { BlockList, type BlockItem } from "./block-list";
 import {
@@ -28,17 +34,51 @@ import {
   validateBlock,
   type FieldErrors,
 } from "./block-types";
+import { SectionPreview } from "./section-preview";
 
 const BLOCK_NOT_FOUND = "Ten blok już nie istnieje. Odśwież stronę.";
 
+const titleLayouts = [
+  { value: "beside", label: "Obok treści", thumbnail: titleThumbnails.beside },
+  { value: "above", label: "Nad treścią", thumbnail: titleThumbnails.above },
+  { value: "hidden", label: "Ukryty", thumbnail: titleThumbnails.hidden },
+] as const;
+
+// Podgląd działa też w trakcie pisania, więc puste pola dostają treść zastępczą.
+function toPreviewBlock({ key, content }: BlockItem): PublicBlock {
+  if (content.type === "richText") {
+    const html = content.data.html || "<p>Treść bloku</p>";
+    return { id: key, type: "richText", data: { html } };
+  }
+  const { title, text, image } = content.data;
+  return {
+    id: key,
+    type: "hero",
+    data: {
+      ...content.data,
+      title: title || "Tytuł bloku",
+      text: text || "Tekst bloku",
+      image: heroDataSchema.shape.image.safeParse(image).data,
+    },
+  };
+}
+
 type Props = {
-  pageId: string;
+  siteId: string;
+  page: {
+    id: string;
+    slug: string;
+    title: string;
+    titleLayout: SectionTitleLayout;
+    hasSubpage: boolean;
+  };
   initialBlocks: (CreateBlockInput & { id: string })[];
 };
 
-export function BlockEditor({ pageId, initialBlocks }: Props) {
+export function BlockEditor({ siteId, page, initialBlocks }: Props) {
   const router = useRouter();
-  const blocksUrl = `/api/v1/pages/${pageId}/blocks`;
+  const pageUrl = `/api/v1/pages/${page.id}`;
+  const blocksUrl = `${pageUrl}/blocks`;
 
   const [items, setItems] = useState<BlockItem[]>(() =>
     initialBlocks.map(({ id, ...content }) => ({
@@ -53,17 +93,31 @@ export function BlockEditor({ pageId, initialBlocks }: Props) {
   const [selectedKey, setSelectedKey] = useState(items[0]?.key ?? null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [orderMessage, setOrderMessage] = useState({ text: "", error: false });
+  const [titleLayout, setTitleLayout] = useState(page.titleLayout);
+  const [titleMessage, setTitleMessage] = useState({ text: "", error: false });
 
   // Odpowiedź z API przychodzi po czasie, więc potrzebuje aktualnej listy,
   // a nie tej z chwili kliknięcia.
   const latest = useRef(items);
   // Zapisy idą po kolei: starsza kolejność nie może nadpisać nowszej.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const savedTitleLayout = useRef(page.titleLayout);
+  const latestTitleLayout = useRef(page.titleLayout);
   const savedOrder = useRef(initialBlocks.map(({ id }) => id));
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const selected = items.find((item) => item.key === selectedKey);
   useUnsavedChanges(items.some((item) => item.dirty));
+
+  const previewSection = useMemo(
+    () => ({
+      slug: page.slug,
+      title: page.title,
+      titleLayout,
+      blocks: items.map(toPreviewBlock),
+    }),
+    [page.slug, page.title, titleLayout, items],
+  );
 
   function update(next: BlockItem[]) {
     latest.current = next;
@@ -272,128 +326,194 @@ export function BlockEditor({ pageId, initialBlocks }: Props) {
     });
   }
 
+  async function changeTitleLayout(next: SectionTitleLayout) {
+    latestTitleLayout.current = next;
+    setTitleLayout(next);
+    setTitleMessage({ text: "", error: false });
+
+    await enqueue(async () => {
+      // Zapisujemy tylko ostatni wybór, więc starszy błąd go nie cofnie.
+      if (latestTitleLayout.current !== next) return;
+      if (savedTitleLayout.current === next) return;
+
+      const result = await apiRequest(pageSchema, pageUrl, "PATCH", {
+        titleLayout: next,
+      });
+      if (result.ok) {
+        savedTitleLayout.current = next;
+        setTitleMessage({ text: "Zapisano.", error: false });
+        router.refresh();
+        return;
+      }
+      if (latestTitleLayout.current !== next) return;
+      latestTitleLayout.current = savedTitleLayout.current;
+      setTitleLayout(savedTitleLayout.current);
+      setTitleMessage({
+        text: generalErrorMessage(result.problem),
+        error: true,
+      });
+    });
+  }
+
   const definition = selected && definitionOf(selected.content.type);
 
   return (
-    <div className="flex flex-1 flex-wrap">
-      <section
-        aria-labelledby="blocks-heading"
-        className="flex max-w-full min-w-0 flex-[1_1_22rem] flex-col gap-3 border-r bg-background px-4 pt-4.5 pb-6 lg:max-w-100"
-      >
-        <div className="flex items-center justify-between gap-3 pl-2">
-          <h2
-            id="blocks-heading"
-            ref={headingRef}
-            tabIndex={-1}
-            className="text-[0.9375rem] font-semibold outline-none"
-          >
-            Bloki sekcji
-          </h2>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button variant="outline" size="lg" />}
-            >
-              <PlusIcon />
-              Dodaj blok
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-40">
-              {blockTypeNames.map((type) => {
-                const { label, icon: Icon } = definitionOf(type);
-                return (
-                  <DropdownMenuItem key={type} onClick={() => add(type)}>
-                    <Icon />
-                    {label}
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        {items.length > 0 ? (
-          <BlockList
-            items={items}
-            selectedKey={selectedKey}
-            onSelect={select}
-            onMove={move}
-          />
-        ) : (
-          <p className="px-2 text-sm text-muted-foreground">
-            Ta sekcja nie ma jeszcze bloków.
-          </p>
-        )}
-
-        <p
-          role="status"
-          className={
-            orderMessage.error
-              ? "px-2 text-sm text-destructive"
-              : "px-2 text-sm text-muted-foreground"
-          }
+    <div className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-wrap">
+        <section
+          aria-labelledby="blocks-heading"
+          className="flex max-w-full min-w-0 flex-[1_1_22rem] flex-col gap-3 border-r bg-background px-4 pt-4.5 pb-6 lg:max-w-100"
         >
-          {orderMessage.text}
-        </p>
-      </section>
-
-      <div className="min-w-0 flex-[999_1_25rem] p-6">
-        {selected && definition ? (
-          <form
-            key={selected.key}
-            onSubmit={(event) => save(event, selected)}
-            noValidate
-            aria-labelledby="block-heading"
-            className="mx-auto flex w-full max-w-240 flex-col gap-5 rounded-lg border bg-card px-6 pt-4.5 pb-6"
-          >
-            <div className="flex min-h-9 items-center justify-between gap-3">
-              <h2 id="block-heading" className="text-[0.9375rem] font-semibold">
-                {definition.label}
-              </h2>
-              <ConfirmDeleteButton
-                label="Usuń blok"
-                title={`Usunąć blok „${definition.label}”?`}
-                description="Blok zniknie z sekcji na stałe. Tej operacji nie można cofnąć."
-                onConfirm={() => remove(selected.key)}
-              />
-            </div>
-
-            {selected.notice?.error && (
-              <p
-                role="alert"
-                className="rounded-md border border-destructive px-3 py-2 text-sm text-destructive"
+          <div className="flex items-center justify-between gap-3 pl-2">
+            <h2
+              id="blocks-heading"
+              ref={headingRef}
+              tabIndex={-1}
+              className="text-[0.9375rem] font-semibold outline-none"
+            >
+              Bloki sekcji
+            </h2>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={<Button variant="outline" size="lg" />}
               >
-                {selected.notice.text}
-              </p>
-            )}
+                <PlusIcon />
+                Dodaj blok
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-56">
+                {blockTypeNames.map((type) => {
+                  const { label, thumbnail } = definitionOf(type);
+                  return (
+                    <DropdownMenuItem key={type} onClick={() => add(type)}>
+                      <span className="w-16 shrink-0">{thumbnail}</span>
+                      {label}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
 
-            <definition.Form
-              data={selected.content.data}
-              errors={errors}
-              onChange={(data) => change(selected, data)}
+          {items.length > 0 ? (
+            <BlockList
+              items={items}
+              selectedKey={selectedKey}
+              onSelect={select}
+              onMove={move}
             />
+          ) : (
+            <p className="px-2 text-sm text-muted-foreground">
+              Ta sekcja nie ma jeszcze bloków.
+            </p>
+          )}
 
-            <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-              <Button
-                type="submit"
-                size="lg"
-                disabled={selected.saving}
-                focusableWhenDisabled
-                className="aria-disabled:opacity-50"
-              >
-                {selected.saving ? "Zapisywanie…" : "Zapisz blok"}
-              </Button>
-              <span role="status" className="text-sm text-muted-foreground">
-                {selected.notice && !selected.notice.error
-                  ? selected.notice.text
-                  : selected.dirty && "Niezapisane zmiany"}
-              </span>
-            </div>
-          </form>
-        ) : (
-          <p className="mx-auto max-w-240 rounded-lg border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
-            Dodaj pierwszy blok przyciskiem „Dodaj blok”.
+          <p
+            role="status"
+            className={
+              orderMessage.error
+                ? "px-2 text-sm text-destructive"
+                : "px-2 text-sm text-muted-foreground"
+            }
+          >
+            {orderMessage.text}
           </p>
-        )}
+
+          <div className="flex flex-col gap-2 border-t px-2 pt-4">
+            <LayoutPicker
+              name="title-layout"
+              legend={`Tytuł sekcji „${page.title}”`}
+              hint={
+                titleLayout === "hidden"
+                  ? "Tytuł zostanie tylko w menu. Zapisuje się od razu."
+                  : "Zapisuje się od razu."
+              }
+              options={[...titleLayouts]}
+              value={titleLayout}
+              onChange={changeTitleLayout}
+            />
+            <p
+              role="status"
+              className={
+                titleMessage.error
+                  ? "text-sm text-destructive"
+                  : "text-sm text-muted-foreground"
+              }
+            >
+              {titleMessage.text}
+            </p>
+          </div>
+        </section>
+
+        <div className="min-w-0 flex-[999_1_25rem] p-6">
+          {selected && definition ? (
+            <form
+              key={selected.key}
+              onSubmit={(event) => save(event, selected)}
+              noValidate
+              aria-labelledby="block-heading"
+              className="mx-auto flex w-full max-w-240 flex-col gap-5 rounded-lg border bg-card px-6 pt-4.5 pb-6"
+            >
+              <div className="flex min-h-9 items-center justify-between gap-3">
+                <h2
+                  id="block-heading"
+                  className="text-[0.9375rem] font-semibold"
+                >
+                  {definition.label}
+                </h2>
+                <ConfirmDeleteButton
+                  label="Usuń blok"
+                  title={`Usunąć blok „${definition.label}”?`}
+                  description="Blok zniknie z sekcji na stałe. Tej operacji nie można cofnąć."
+                  onConfirm={() => remove(selected.key)}
+                />
+              </div>
+
+              {selected.notice?.error && (
+                <p
+                  role="alert"
+                  className="rounded-md border border-destructive px-3 py-2 text-sm text-destructive"
+                >
+                  {selected.notice.text}
+                </p>
+              )}
+
+              <definition.Form
+                data={selected.content.data}
+                errors={errors}
+                onChange={(data) => change(selected, data)}
+              />
+
+              <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+                <Button
+                  type="submit"
+                  size="lg"
+                  disabled={selected.saving}
+                  focusableWhenDisabled
+                  className="aria-disabled:opacity-50"
+                >
+                  {selected.saving ? "Zapisywanie…" : "Zapisz blok"}
+                </Button>
+                <span role="status" className="text-sm text-muted-foreground">
+                  {selected.notice && !selected.notice.error
+                    ? selected.notice.text
+                    : selected.dirty && "Niezapisane zmiany"}
+                </span>
+              </div>
+            </form>
+          ) : (
+            <p className="mx-auto max-w-240 rounded-lg border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
+              Dodaj pierwszy blok przyciskiem „Dodaj blok”.
+            </p>
+          )}
+        </div>
       </div>
+      <SectionPreview
+        src={`/admin/sites/${siteId}/pages/${page.id}/preview`}
+        section={previewSection}
+        selectedId={selectedKey}
+        hasSubpage={page.hasSubpage}
+        onSelect={select}
+      />
     </div>
   );
 }

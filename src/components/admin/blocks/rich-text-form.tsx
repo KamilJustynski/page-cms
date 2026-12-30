@@ -267,7 +267,8 @@ export function RichTextForm({
         className="overflow-hidden rounded-lg border border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-invalid:border-destructive dark:bg-input/30"
       >
         {editor && <Toolbar editor={editor} />}
-        <EditorContent editor={editor} />
+        {/* Długi tekst przewija się w środku i nie spycha podglądu. */}
+        <EditorContent editor={editor} className="max-h-80 overflow-y-auto" />
       </div>
     </BlockField>
   );

@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { ImageIcon, TypeIcon, type LucideIcon } from "lucide-react";
 import type * as z from "zod";
 import {
@@ -7,6 +7,7 @@ import {
   type CreateBlockInput,
   type UpdateBlockInput,
 } from "@/lib/validation/block";
+import { heroThumbnails, textThumbnail } from "../layout-thumbnails";
 import { HeroForm } from "./hero-form";
 import { RichTextForm } from "./rich-text-form";
 
@@ -26,6 +27,8 @@ type BlockData<Type extends BlockType> = Extract<
 type BlockDefinition<Data> = {
   label: string;
   icon: LucideIcon;
+  // Rysunek w menu „Dodaj blok”.
+  thumbnail: ReactNode;
   empty: Data;
   excerpt: (data: Data) => string;
   // Komunikat dla pola i kodu błędu Zod; `default` obejmuje pozostałe kody.
@@ -38,9 +41,10 @@ export const blockTypes: {
   [Type in BlockType]: BlockDefinition<BlockData<Type>>;
 } = {
   hero: {
-    label: "Baner",
+    label: "Zdjęcie z tekstem",
     icon: ImageIcon,
-    empty: { title: "", text: "" },
+    thumbnail: heroThumbnails.photoRight,
+    empty: { title: "", text: "", layout: "photoRight" },
     excerpt: (data) => data.title,
     messages: {
       title: {
@@ -61,6 +65,7 @@ export const blockTypes: {
   richText: {
     label: "Tekst",
     icon: TypeIcon,
+    thumbnail: textThumbnail,
     empty: { html: "" },
     excerpt: (data) => htmlToText(data.html),
     messages: { html: { default: "Wpisz treść." } },

@@ -30,10 +30,11 @@ export const getPublicSite = cache(async (slug: string) => {
   if (!site) return null;
 
   const sections = site.pages
-    .map(({ id, slug, title, hasSubpage, blocks }) => ({
+    .map(({ id, slug, title, titleLayout, hasSubpage, blocks }) => ({
       id,
       slug,
       title,
+      titleLayout,
       hasSubpage,
       blocks: blocks.flatMap(({ id, type, data }): PublicBlock[] => {
         const block = createBlockSchema.safeParse({ type, data });

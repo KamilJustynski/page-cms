@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BlockEditor } from "@/components/admin/blocks/block-editor";
 import { GuardedLink } from "@/components/admin/navigation-guard";
+import { PublishButton } from "@/components/admin/publish-button";
 import { StatusBadge } from "@/components/admin/page-status";
 import { ViewSiteLink } from "@/components/admin/view-site-link";
 import { cn } from "cn";
@@ -27,7 +28,12 @@ export default async function EditPagePage({
           {page.title}
         </h1>
         <StatusBadge status={page.status} />
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          <PublishButton
+            id={id}
+            status={page.status}
+            empty={blocks.length === 0}
+          />
           <ViewSiteLink slug={site.slug} />
           <GuardedLink
             href={`/admin/sites/${siteId}/pages/${id}/settings`}
@@ -39,7 +45,14 @@ export default async function EditPagePage({
       </div>
       <BlockEditor
         key={id}
-        pageId={id}
+        siteId={siteId}
+        page={{
+          id,
+          slug: page.slug,
+          title: page.title,
+          titleLayout: page.titleLayout,
+          hasSubpage: page.hasSubpage,
+        }}
         initialBlocks={blocks.map(({ id, type, data }) => ({
           id,
           ...createBlockSchema.parse({ type, data }),
