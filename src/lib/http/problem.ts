@@ -8,6 +8,7 @@ import {
   SlugConflictError,
   SlugLockedError,
   BlockOrderMismatchError,
+  PageOrderMismatchError,
 } from "@/lib/errors";
 
 export type ProblemInput = Omit<ProblemSchema, "type">;
@@ -120,6 +121,15 @@ export function errorProblem(error: unknown, detail: string): Response {
       status: 409,
       detail: error.message,
       code: "BLOCK_ORDER_MISMATCH",
+    });
+  }
+
+  if (error instanceof PageOrderMismatchError) {
+    return problemResponse({
+      title: "Conflict",
+      status: 409,
+      detail: error.message,
+      code: "PAGE_ORDER_MISMATCH",
     });
   }
 

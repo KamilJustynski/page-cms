@@ -1,5 +1,16 @@
 export const SLUG_MAX_LENGTH = 100;
 
+// Adresy zajęte przez panel. Witryna leży obok nich, więc nie może ich przejąć.
+export const RESERVED_SLUGS = [
+  "admin",
+  "api",
+  "login",
+  "media",
+  "panel",
+  "static",
+  "www",
+];
+
 export function slugify(text: string): string {
   return (
     text

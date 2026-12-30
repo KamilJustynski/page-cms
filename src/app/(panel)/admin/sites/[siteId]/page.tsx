@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PlusIcon } from "lucide-react";
 import { StatusBadge } from "@/components/admin/page-status";
+import { ViewSiteLink } from "@/components/admin/view-site-link";
 import { buttonVariants } from "@/components/ui/button";
 import { dateFormat } from "@/lib/date";
 import { getPagesSummary } from "@/lib/repositories/pages";
@@ -35,13 +36,16 @@ export default async function DashboardPage({
         <h1 className="min-w-0 text-2xl font-semibold wrap-anywhere">
           {site.name}
         </h1>
-        <Link
-          href={`${pagesPath}/new`}
-          className={buttonVariants({ size: "lg", className: "ml-auto" })}
-        >
-          <PlusIcon aria-hidden="true" />
-          Nowa sekcja
-        </Link>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <ViewSiteLink slug={site.slug} />
+          <Link
+            href={`${pagesPath}/new`}
+            className={buttonVariants({ size: "lg" })}
+          >
+            <PlusIcon aria-hidden="true" />
+            Nowa sekcja
+          </Link>
+        </div>
       </div>
 
       {recent.length === 0 ? (

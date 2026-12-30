@@ -5,6 +5,7 @@ import {
   problemSchema,
   pageParamsSchema,
   updatePageSchema,
+  reorderPagesSchema,
 } from "@/lib/validation/page";
 import {
   blockParamsSchema,
@@ -74,7 +75,7 @@ export const openApiDocument = createDocument({
     "/api/v1/sites/{siteId}": {
       patch: {
         summary:
-          "Update site settings (only an administrator can change the name)",
+          "Update site settings (only an administrator can change the name and slug)",
         security: [{ sessionCookie: [] }],
         requestParams: { path: siteParamsSchema },
         requestBody: {
@@ -99,6 +100,10 @@ export const openApiDocument = createDocument({
           },
           "404": {
             description: "No accessible site with this id",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "409": {
+            description: "Another site already uses this slug",
             content: { "application/problem+json": { schema: problemSchema } },
           },
           "500": {
@@ -258,6 +263,40 @@ export const openApiDocument = createDocument({
             content: {
               "application/problem+json": { schema: problemSchema },
             },
+          },
+        },
+      },
+      patch: {
+        summary: "Reorder the pages of a site",
+        security: [{ sessionCookie: [] }],
+        requestParams: { path: siteParamsSchema },
+        requestBody: {
+          content: { "application/json": { schema: reorderPagesSchema } },
+        },
+        responses: {
+          "200": {
+            description: "All pages of the site in the new order",
+            content: { "application/json": { schema: z.array(pageSchema) } },
+          },
+          "400": {
+            description: "Invalid site id, invalid JSON or validation failed",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "401": {
+            description: "Unauthorized",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "404": {
+            description: "No accessible site with this id",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "409": {
+            description: "The list does not contain every page exactly once",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "500": {
+            description: "Unexpected server error",
+            content: { "application/problem+json": { schema: problemSchema } },
           },
         },
       },

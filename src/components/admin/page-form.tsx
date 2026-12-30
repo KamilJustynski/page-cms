@@ -20,10 +20,20 @@ import {
 } from "@/lib/validation/page";
 import { statusOptions } from "./page-status";
 
-type PageValues = { title: string; slug: string; status: Status };
+type PageValues = {
+  title: string;
+  slug: string;
+  status: Status;
+  hasSubpage: boolean;
+};
 type Errors = { title?: string; slug?: string; form?: string };
 
-const emptyPage: PageValues = { title: "", slug: "", status: "draft" };
+const emptyPage: PageValues = {
+  title: "",
+  slug: "",
+  status: "draft",
+  hasSubpage: false,
+};
 
 function validationErrors(error: z.ZodError): Errors {
   const errors: Errors = {};
@@ -106,11 +116,12 @@ export function PageForm({
     const parsed = createPageSchema.required().safeParse(values);
     if (!parsed.success) return showErrors(validationErrors(parsed.error));
 
-    const { title, slug, status } = parsed.data;
+    const { title, slug, status, hasSubpage } = parsed.data;
     const changes = {
       ...(title !== saved.title && { title }),
       ...(slug !== saved.slug && { slug }),
       ...(status !== saved.status && { status }),
+      ...(hasSubpage !== saved.hasSubpage && { hasSubpage }),
     };
 
     if (page && Object.keys(changes).length === 0) {
@@ -241,6 +252,26 @@ export function PageForm({
               </NativeSelectOption>
             ))}
           </NativeSelect>
+        </div>
+      )}
+
+      {page && (
+        <div className="flex flex-col gap-1.5">
+          <label className="flex items-center gap-2.5 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={values.hasSubpage}
+              disabled={pending}
+              onChange={(e) => change({ hasSubpage: e.target.checked })}
+              aria-describedby="subpage-hint"
+              className="size-4 accent-primary-ink"
+            />
+            Osobna podstrona
+          </label>
+          <p id="subpage-hint" className="text-sm text-muted-foreground">
+            Na stronie głównej pojawi się tylko pierwszy blok i przycisk „Zobacz
+            więcej”, a wszystkie bloki będą na podstronie.
+          </p>
         </div>
       )}
 

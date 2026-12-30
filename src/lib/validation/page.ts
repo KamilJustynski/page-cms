@@ -3,6 +3,16 @@ import { PageStatus } from "@/generated/prisma/enums";
 
 export const statusEnum = z.enum(PageStatus);
 
+export const slugSchema = z
+  .string()
+  .trim()
+  .min(1, "Slug is required")
+  .max(100, "Slug must be at most 100 characters")
+  .regex(
+    /^[a-z0-9]+(-[a-z0-9]+)*$/,
+    "Slug must be lowercase, alphanumeric, and can include hyphens between words",
+  );
+
 export const createPageSchema = z
   .object({
     title: z
@@ -10,16 +20,12 @@ export const createPageSchema = z
       .trim()
       .min(1, "Title is required")
       .max(100, "Title must be at most 100 characters"),
-    slug: z
-      .string()
-      .trim()
-      .min(1, "Slug is required")
-      .max(100, "Slug must be at most 100 characters")
-      .regex(
-        /^[a-z0-9]+(-[a-z0-9]+)*$/,
-        "Slug must be lowercase, alphanumeric, and can include hyphens between words",
-      ),
+    slug: slugSchema,
     status: statusEnum.optional(),
+    hasSubpage: z.boolean().optional().meta({
+      description:
+        "Show only the first block on the home page and all of them on a separate page",
+    }),
   })
   .meta({ id: "CreatePageInput" });
 
@@ -30,6 +36,12 @@ export const updatePageSchema = createPageSchema
   })
   .meta({ id: "UpdatePageInput" });
 
+export const reorderPagesSchema = z
+  .object({
+    pageIds: z.array(z.uuid("Page id must be a valid UUID").toLowerCase()),
+  })
+  .meta({ id: "ReorderPagesInput" });
+
 export const pageSchema = z
   .object({
     id: z.uuid(),
@@ -37,6 +49,8 @@ export const pageSchema = z
     slug: z.string(),
     title: z.string(),
     status: statusEnum,
+    position: z.int(),
+    hasSubpage: z.boolean(),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })
@@ -61,6 +75,7 @@ export const problemSchema = z
       "UNSUPPORTED_FILE",
       "BLOCK_TYPE_MISMATCH",
       "BLOCK_ORDER_MISMATCH",
+      "PAGE_ORDER_MISMATCH",
     ]),
     invalidFields: z
       .array(z.object({ name: z.string(), reason: z.string() }))
