@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { FromPreview, ToPreview } from "@/lib/section-preview";
-import { SiteSection } from "./site-section";
+import { blockIsHeading, SiteSection } from "./site-section";
 
 function send(message: FromPreview) {
   window.parent.postMessage(message, window.location.origin);
@@ -48,14 +48,21 @@ export function LivePreview() {
 
   if (!state) return null;
 
+  const [opening] = state.section.blocks;
+  // Tło na początku strony styka się z nagłówkiem, więc tu z górą podglądu.
+  const flush =
+    blockIsHeading(state.section) &&
+    opening?.type === "hero" &&
+    opening.data.layout === "background";
+
   return (
     <main
       ref={rootRef}
       onClickCapture={click}
-      className="py-6 [&_[data-block]]:cursor-pointer [&_[data-block]]:outline-offset-8 [&_[data-block]:hover]:outline-2 [&_[data-block]:hover]:outline-line"
+      className={`preview pb-6 ${flush ? "" : "pt-6"}`}
     >
       {selectedId && (
-        <style>{`[data-block="${CSS.escape(selectedId)}"]{outline:2px dashed var(--accent)!important}`}</style>
+        <style>{`.preview [data-block="${CSS.escape(selectedId)}"]{--frame:2px dashed var(--accent);--frame-full:2px dashed #fff}`}</style>
       )}
       {state.section.blocks.length > 0 ? (
         <SiteSection

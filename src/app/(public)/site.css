@@ -152,3 +152,28 @@
     }
   }
 }
+
+/* Ramka bloku w podglądzie panelu: szara po najechaniu, przerywana na wybranym. */
+.preview [data-block] {
+  cursor: pointer;
+  outline: var(--frame, none);
+  outline-offset: 8px;
+}
+.preview [data-block]:hover {
+  outline: var(--frame, 2px solid var(--color-line));
+}
+/* Zdjęcie w tle jest szersze od bloku, więc ma ramkę wewnątrz własnych krawędzi. */
+.preview [data-block]:has([data-full-width]) {
+  outline: none;
+}
+.preview [data-full-width]::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: var(--frame-full, none);
+  filter: drop-shadow(0 0 1px #000);
+  pointer-events: none;
+}
+.preview [data-full-width]:hover::after {
+  border: var(--frame-full, 2px solid rgb(255 255 255 / 60%));
+}

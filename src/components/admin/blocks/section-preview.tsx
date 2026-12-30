@@ -10,7 +10,7 @@ import type {
   ToPreview,
 } from "@/lib/section-preview";
 
-// Szerokość strony w podglądzie. Komputer jest pomniejszany do ramki.
+// Szerokość strony w podglądzie. W węższym panelu strona jest pomniejszana.
 const devices = [
   { id: "desktop", label: "Komputer", icon: MonitorIcon, width: 1280 },
   { id: "phone", label: "Telefon", icon: SmartphoneIcon, width: 390 },
@@ -71,7 +71,10 @@ export function SectionPreview({
     return () => observer.disconnect();
   }, []);
 
-  const scale = Math.min(1, size.width / device.width);
+  // Na szerokim ekranie strona komputerowa wypełnia cały panel, jak w przeglądarce.
+  const width =
+    device.id === "desktop" ? Math.max(device.width, size.width) : device.width;
+  const scale = Math.min(1, size.width / width);
 
   return (
     <section
@@ -133,7 +136,7 @@ export function SectionPreview({
               title="Podgląd sekcji"
               className="mx-auto block border-0 bg-white"
               style={{
-                width: device.width,
+                width,
                 height: size.height / scale,
                 transform: `scale(${scale})`,
                 transformOrigin: "top left",
