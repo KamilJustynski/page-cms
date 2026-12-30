@@ -17,9 +17,10 @@ export default async function SiteSettingsPage({
         key={siteId}
         siteId={siteId}
         logo={site.logo}
-        canRename={actor.role === "admin"}
+        isAdmin={actor.role === "admin"}
         site={{
           name: site.name,
+          slug: site.slug,
           phone: site.phone,
           email: site.email,
           street: site.street,

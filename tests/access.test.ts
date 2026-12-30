@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type { Actor } from "@/lib/auth/access";
-import { ForbiddenError, SlugConflictError } from "@/lib/errors";
+import {
+  ForbiddenError,
+  PageOrderMismatchError,
+  SlugConflictError,
+} from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import {
   createBlock,
@@ -17,8 +21,10 @@ import {
   getPagesSummary,
   listPages,
   patchPage,
+  reorderPages,
   searchPages,
 } from "@/lib/repositories/pages";
+import { getPublicSite } from "@/lib/repositories/public-site";
 import {
   createSite,
   getSiteById,
@@ -215,7 +221,7 @@ test("pulpit liczy strony tylko jednej witryny", async () => {
   }
 
   // Edycja najstarszej strony przenosi ją na początek listy.
-  const oldest = (await listPages(admin, site.id))!.at(-1)!;
+  const oldest = (await listPages(admin, site.id))![0]!;
   await patchPage(admin, oldest.id, { title: "Zmieniona" });
 
   const { counts, recent } = await getPagesSummary(admin, site.id);
@@ -231,4 +237,73 @@ test("ten sam adres może powtórzyć się w innej witrynie, ale nie w tej samej
     createPage(florist, floristSite, { title: "Kopia", slug: "o-nas" }),
     SlugConflictError,
   );
+});
+
+test("adres witryny powstaje z nazwy i nie powtarza się", async () => {
+  const slugOf = async (name: string) =>
+    (await createSite(admin, { name })).slug;
+
+  assert.equal(await slugOf("Zażółć Gęślą"), "zazolc-gesla");
+  assert.equal(await slugOf("Zażółć gęślą!"), "zazolc-gesla-2");
+  assert.equal(await slugOf("Admin"), "admin-2");
+  assert.equal(await slugOf("!!!"), "witryna");
+
+  await assert.rejects(
+    updateSite(florist, floristSite, { slug: "nowy" }),
+    ForbiddenError,
+  );
+  await assert.rejects(
+    updateSite(admin, floristSite, { slug: "zazolc-gesla" }),
+    SlugConflictError,
+  );
+});
+
+test("kolejność sekcji zmienia tylko osoba z dostępem i tylko w całości", async () => {
+  const { id } = await createSite(admin, { name: "Kolejność" });
+  const add = async (slug: string) =>
+    (await createPage(admin, id, { title: slug, slug }))!;
+  const [a, b, c] = [await add("a"), await add("b"), await add("c")];
+  const slugs = async () =>
+    (await listPages(admin, id))!.map(({ slug }) => slug);
+  assert.deepEqual(await slugs(), ["a", "b", "c"]);
+
+  assert.ok(await reorderPages(admin, id, [c.id, a.id, b.id]));
+  assert.deepEqual(await slugs(), ["c", "a", "b"]);
+  // Zmiana kolejności to nie edycja treści.
+  assert.deepEqual((await getPageById(admin, a.id))?.updatedAt, a.updatedAt);
+
+  assert.equal(await reorderPages(florist, id, [a.id, b.id, c.id]), null);
+  for (const ids of [
+    [a.id, b.id],
+    [a.id, a.id, b.id],
+    [a.id, b.id, dentistPage],
+  ]) {
+    await assert.rejects(reorderPages(admin, id, ids), PageOrderMismatchError);
+  }
+  assert.deepEqual(await slugs(), ["c", "a", "b"]);
+});
+
+test("odwiedzający widzi tylko opublikowane sekcje z blokami", async () => {
+  const { id, slug } = await createSite(admin, { name: "Publiczna" });
+  for (const status of ["published", "draft", "archived"] as const) {
+    const page = await createPage(admin, id, {
+      title: status,
+      slug: status,
+      status,
+    });
+    await createBlock(admin, page!.id, hero);
+  }
+  await createPage(admin, id, {
+    title: "Pusta",
+    slug: "pusta",
+    status: "published",
+  });
+
+  const site = await getPublicSite(slug);
+  assert.deepEqual(
+    site?.sections.map(({ slug }) => slug),
+    ["published"],
+  );
+  assert.equal(await getPublicSite("nie-ma"), null);
+  assert.equal(await getPublicSite("\0"), null);
 });

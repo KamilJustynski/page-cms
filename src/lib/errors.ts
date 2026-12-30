@@ -25,7 +25,7 @@ export class ForbiddenError extends Error {
 export class SlugConflictError extends Error {
   constructor(public readonly slug: string) {
     super(
-      `A page with the slug "${slug}" already exists. Please choose a different slug.`,
+      `The slug "${slug}" is already taken. Please choose a different slug.`,
     );
     this.name = `SlugConflictError`;
     Object.setPrototypeOf(this, SlugConflictError.prototype);
@@ -65,5 +65,16 @@ export class BlockOrderMismatchError extends Error {
     );
     this.name = "BlockOrderMismatchError";
     Object.setPrototypeOf(this, BlockOrderMismatchError.prototype);
+  }
+}
+
+export class PageOrderMismatchError extends Error {
+  constructor() {
+    super(
+      `The submitted order does not match the pages of this site. ` +
+        `Send every page of the site exactly once, in the desired order.`,
+    );
+    this.name = "PageOrderMismatchError";
+    Object.setPrototypeOf(this, PageOrderMismatchError.prototype);
   }
 }

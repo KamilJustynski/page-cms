@@ -1,6 +1,10 @@
 import type { Page } from "@/generated/prisma/client";
 import { accessibleSites, type Actor } from "@/lib/auth/access";
-import { SlugConflictError, SlugLockedError } from "@/lib/errors";
+import {
+  PageOrderMismatchError,
+  SlugConflictError,
+  SlugLockedError,
+} from "@/lib/errors";
 import type {
   CreatePageInput,
   PageFilters,
@@ -11,6 +15,12 @@ import { prisma } from "@/lib/prisma";
 import { getSiteById } from "@/lib/repositories/sites";
 import { Prisma } from "@/generated/prisma/client";
 
+// Dwie sekcje dodane w tej samej chwili mogą mieć tę samą pozycję.
+export const pageOrder = [
+  { position: "asc" },
+  { createdAt: "asc" },
+] satisfies Prisma.PageOrderByWithRelationInput[];
+
 // `null` oznacza, że witryna nie istnieje albo ta osoba nie ma do niej dostępu.
 export async function listPages(
   actor: Actor,
@@ -20,16 +30,16 @@ export async function listPages(
 
   return prisma.page.findMany({
     where: { siteId },
-    orderBy: { createdAt: "desc" },
+    orderBy: pageOrder,
   });
 }
 
-// Lista dla panelu: ostatnio zmienione na górze.
+// Lista dla panelu, w kolejności z publicznej strony.
 export async function searchPages(
   actor: Actor,
   siteId: string,
   { query, status }: PageFilters,
-): Promise<Page[]> {
+) {
   // Prisma nie zabezpiecza znaków specjalnych LIKE, więc bez tego
   // wpisanie "_" albo "%" pasowałoby do każdej strony.
   const text = query.replace(/[\\%_]/g, "\\$&");
@@ -46,7 +56,8 @@ export async function searchPages(
         ],
       }),
     },
-    orderBy: { updatedAt: "desc" },
+    orderBy: pageOrder,
+    include: { _count: { select: { blocks: true } } },
   });
 }
 
@@ -75,12 +86,20 @@ export async function createPage(
   siteId: string,
   page: CreatePageInput,
 ): Promise<Page | null> {
-  const { slug, title, status = "draft" } = page;
+  const { slug, title, status = "draft", hasSubpage } = page;
 
   if (!(await getSiteById(actor, siteId))) return null;
 
   try {
-    return await prisma.page.create({ data: { siteId, slug, title, status } });
+    const last = await prisma.page.aggregate({
+      where: { siteId },
+      _max: { position: true },
+    });
+    const position = (last._max.position ?? -1) + 1;
+
+    return await prisma.page.create({
+      data: { siteId, slug, title, status, hasSubpage, position },
+    });
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -106,7 +125,7 @@ export async function patchPage(
   id: string,
   updates: UpdatePageInput,
 ): Promise<Page | null> {
-  const { slug, title, status } = updates;
+  const { slug, title, status, hasSubpage } = updates;
 
   try {
     return await prisma.page.update({
@@ -119,7 +138,7 @@ export async function patchPage(
           OR: [{ slug }, { status: { not: "published" } }],
         }),
       },
-      data: { slug, title, status },
+      data: { slug, title, status, hasSubpage },
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -132,6 +151,40 @@ export async function patchPage(
     }
     throw error;
   }
+}
+
+// `null` oznacza brak witryny lub dostępu do niej.
+export async function reorderPages(
+  actor: Actor,
+  siteId: string,
+  pageIds: string[],
+): Promise<Page[] | null> {
+  if (!(await getSiteById(actor, siteId))) return null;
+
+  return prisma.$transaction(async (tx) => {
+    // Równoległe zmiany kolejności czekają na siebie.
+    await tx.$queryRaw`
+      SELECT id FROM sites WHERE id = ${siteId}::uuid FOR UPDATE
+    `;
+    const existing = await tx.page.findMany({
+      where: { siteId },
+      select: { id: true },
+    });
+    const requested = new Set(pageIds);
+    const isSameSet =
+      requested.size === pageIds.length &&
+      pageIds.length === existing.length &&
+      existing.every(({ id }) => requested.has(id));
+    if (!isSameSet) throw new PageOrderMismatchError();
+
+    // Zwykły zapis Prismy zmieniłby też datę edycji każdej sekcji.
+    await tx.$executeRaw`
+      UPDATE pages SET position = ordered.number - 1
+      FROM unnest(${pageIds}::uuid[]) WITH ORDINALITY AS ordered(id, number)
+      WHERE pages.id = ordered.id
+    `;
+    return tx.page.findMany({ where: { siteId }, orderBy: pageOrder });
+  });
 }
 
 export async function deletePage(actor: Actor, id: string): Promise<boolean> {

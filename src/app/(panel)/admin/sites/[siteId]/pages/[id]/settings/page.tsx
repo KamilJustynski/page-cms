@@ -14,7 +14,7 @@ export default async function PageSettingsPage({
 }: PageProps<"/admin/sites/[siteId]/pages/[id]/settings">) {
   const { siteId, id } = await params;
   const { page } = await requireAdminPage(siteId, id, "/settings");
-  const { title, slug, status } = page;
+  const { title, slug, status, hasSubpage } = page;
 
   return (
     <div className="mx-auto flex w-full max-w-240 flex-col gap-6 px-6 py-7">
@@ -33,7 +33,11 @@ export default async function PageSettingsPage({
           </Link>
         </div>
       </div>
-      <PageForm key={id} siteId={siteId} page={{ id, title, slug, status }} />
+      <PageForm
+        key={id}
+        siteId={siteId}
+        page={{ id, title, slug, status, hasSubpage }}
+      />
     </div>
   );
 }

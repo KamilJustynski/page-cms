@@ -22,6 +22,7 @@ import { SettingsSection } from "./settings-section";
 
 export type SiteSettings = {
   name: string;
+  slug: string;
   phone: string | null;
   email: string | null;
   street: string | null;
@@ -31,6 +32,11 @@ export type SiteSettings = {
   color: SiteColor;
   shape: SiteShape;
 };
+
+const adminFields = [
+  { id: "name", label: "Nazwa firmy" },
+  { id: "slug", label: "Adres strony" },
+] as const;
 
 const contactFields = [
   { id: "phone", label: "Telefon", type: "tel" },
@@ -42,10 +48,11 @@ const contactFields = [
 
 const MESSAGE_VISIBLE_MS = 4000;
 
-type TextField = "name" | (typeof contactFields)[number]["id"];
+type TextField = "name" | "slug" | (typeof contactFields)[number]["id"];
 
 const messages: Record<TextField, string> = {
   name: "Podaj nazwę, najwyżej 100 znaków.",
+  slug: "Użyj małych liter bez polskich znaków, cyfr i pojedynczych myślników, np. moja-firma.",
   phone: "Podaj poprawny numer, np. +48 600 000 000.",
   email: "Podaj poprawny adres, np. kontakt@example.com.",
   street: "Ulica może mieć najwyżej 100 znaków.",
@@ -64,7 +71,7 @@ const noErrors: Errors = { fields: {}, days: {}, form: "" };
 function validationErrors(error: z.ZodError): Errors {
   const errors: Errors = { fields: {}, days: {}, form: "" };
 
-  for (const { path } of error.issues) {
+  for (const { path, code } of error.issues) {
     if (path[0] === "openingHours") {
       // Błąd konkretnej godziny ma dłuższą ścieżkę niż błąd ich kolejności.
       errors.days[Number(path[1])] ??=
@@ -73,7 +80,11 @@ function validationErrors(error: z.ZodError): Errors {
           : "Godzina zamknięcia musi być późniejsza niż godzina otwarcia.";
     } else {
       const field = path[0] as TextField;
-      errors.fields[field] = messages[field];
+      errors.fields[field] =
+        // Tylko lista zajętych adresów zgłasza własny rodzaj błędu.
+        field === "slug" && code === "custom"
+          ? "Ten adres jest zajęty przez panel. Wybierz inny."
+          : messages[field];
     }
   }
 
@@ -99,6 +110,7 @@ function changedValues(site: SiteSettings, values: FormValues) {
   const next: SiteSettings = {
     ...values,
     name: values.name.trim(),
+    slug: values.slug.trim(),
     phone: values.phone.trim() || null,
     email: values.email.trim() || null,
     street: values.street.trim() || null,
@@ -122,10 +134,11 @@ type Props = {
   siteId: string;
   site: SiteSettings;
   logo: string | null;
-  canRename: boolean;
+  // Nazwę i adres zmienia tylko administrator.
+  isAdmin: boolean;
 };
 
-export function SiteSettingsForm({ siteId, site, logo, canRename }: Props) {
+export function SiteSettingsForm({ siteId, site, logo, isAdmin }: Props) {
   const router = useRouter();
   // Zapis logo odświeża `site`. Zmiany liczą się względem danych z chwili
   // otwarcia lub zapisu, inaczej cudza nowsza zmiana wyglądałaby na cofniętą.
@@ -177,7 +190,7 @@ export function SiteSettingsForm({ siteId, site, logo, canRename }: Props) {
     if (!parsed.success) {
       const next = validationErrors(parsed.error);
       setErrors(next);
-      const field = ["name", ...contactFields.map(({ id }) => id)].find(
+      const field = ["name", "slug", ...contactFields.map(({ id }) => id)].find(
         (id) => id in next.fields,
       );
       const day = Object.keys(next.days)[0];
@@ -194,6 +207,12 @@ export function SiteSettingsForm({ siteId, site, logo, canRename }: Props) {
     );
     setPending(false);
 
+    if (!result.ok && result.problem?.code === "SLUG_CONFLICT") {
+      const slug = "Ten adres ma już inna witryna. Wybierz inny.";
+      setErrors({ ...noErrors, fields: { slug } });
+      document.getElementById("slug")?.focus();
+      return;
+    }
     if (!result.ok) {
       const form = generalErrorMessage(
         result.problem,
@@ -240,26 +259,36 @@ export function SiteSettingsForm({ siteId, site, logo, canRename }: Props) {
           title="Dane firmy"
           hint="Puste pola nie pojawią się na stronie."
         >
-          <BlockField
-            id="name"
-            label="Nazwa firmy"
-            note={canRename ? undefined : "zmienia ją administrator"}
-            error={errors.fields.name}
-          >
-            <Input
-              {...fieldProps("name", errors.fields.name)}
-              value={values.name}
-              onChange={(e) => change({ name: e.target.value })}
-              readOnly={!canRename}
-              autoComplete="off"
-              aria-required={canRename}
-              className={
-                canRename
-                  ? "h-9"
-                  : "h-9 border-border bg-muted text-muted-foreground dark:bg-transparent"
-              }
-            />
-          </BlockField>
+          {adminFields.map(({ id, label }) => (
+            <BlockField
+              key={id}
+              id={id}
+              label={label}
+              note={isAdmin ? undefined : "zmienia administrator"}
+              error={errors.fields[id]}
+            >
+              <Input
+                {...fieldProps(id, errors.fields[id])}
+                value={values[id]}
+                onChange={(e) => change({ [id]: e.target.value })}
+                readOnly={!isAdmin}
+                autoComplete="off"
+                autoCapitalize={id === "slug" ? "none" : undefined}
+                spellCheck={id === "slug" ? false : undefined}
+                aria-required={isAdmin}
+                className={
+                  isAdmin
+                    ? "h-9"
+                    : "h-9 border-border bg-muted text-muted-foreground dark:bg-transparent"
+                }
+              />
+              {id === "slug" && isAdmin && (
+                <p className="text-sm text-muted-foreground">
+                  Po zmianie dotychczasowe linki do strony przestaną działać.
+                </p>
+              )}
+            </BlockField>
+          ))}
           <div className="grid gap-5 sm:grid-cols-2">
             {contactFields.map(({ id, label, type }) => (
               <BlockField

@@ -1,18 +1,10 @@
 import { Input } from "@/components/ui/input";
+import { weekDays } from "@/lib/opening-hours";
 import type { OpeningHours } from "@/lib/validation/site";
 
-const days = [
-  "Poniedziałek",
-  "Wtorek",
-  "Środa",
-  "Czwartek",
-  "Piątek",
-  "Sobota",
-  "Niedziela",
-];
 const defaultHours = { open: "09:00", close: "17:00" };
 
-export const closedWeek: OpeningHours = days.map(() => null);
+export const closedWeek: OpeningHours = weekDays.map(() => null);
 
 type Props = {
   value: OpeningHours;
@@ -28,7 +20,7 @@ export function OpeningHoursField({ value, errors, onChange }: Props) {
 
   return (
     <ul className="flex flex-col">
-      {days.map((day, index) => {
+      {weekDays.map((day, index) => {
         const hours = value[index];
         const error = errors[index];
         const errorId = `day-${index}-error`;

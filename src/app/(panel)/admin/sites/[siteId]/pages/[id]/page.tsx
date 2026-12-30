@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { BlockEditor } from "@/components/admin/blocks/block-editor";
 import { GuardedLink } from "@/components/admin/navigation-guard";
 import { StatusBadge } from "@/components/admin/page-status";
+import { ViewSiteLink } from "@/components/admin/view-site-link";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { listBlocks } from "@/lib/repositories/blocks";
 import { createBlockSchema } from "@/lib/validation/block";
+import { requireAdminSite } from "../../../require-admin-site";
 import { requireAdminPage } from "../require-admin-page";
 
 export const metadata: Metadata = { title: "Edycja sekcji – Page CMS" };
@@ -15,6 +17,7 @@ export default async function EditPagePage({
 }: PageProps<"/admin/sites/[siteId]/pages/[id]">) {
   const { siteId, id } = await params;
   const { actor, page } = await requireAdminPage(siteId, id);
+  const { site } = await requireAdminSite(siteId);
   const blocks = await listBlocks(actor, id);
 
   return (
@@ -24,15 +27,15 @@ export default async function EditPagePage({
           {page.title}
         </h1>
         <StatusBadge status={page.status} />
-        <GuardedLink
-          href={`/admin/sites/${siteId}/pages/${id}/settings`}
-          className={cn(
-            buttonVariants({ variant: "outline", size: "lg" }),
-            "ml-auto",
-          )}
-        >
-          Dane sekcji
-        </GuardedLink>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <ViewSiteLink slug={site.slug} />
+          <GuardedLink
+            href={`/admin/sites/${siteId}/pages/${id}/settings`}
+            className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+          >
+            Dane sekcji
+          </GuardedLink>
+        </div>
       </div>
       <BlockEditor
         key={id}

@@ -1,5 +1,5 @@
 import { useTransition } from "react";
-import { logout } from "@/app/admin/actions";
+import { logout } from "@/app/(panel)/admin/actions";
 import { useNavigationGuard } from "./navigation-guard";
 
 export function useLogout() {

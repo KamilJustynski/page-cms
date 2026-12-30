@@ -1,7 +1,8 @@
 import { Prisma, type Site } from "@/generated/prisma/client";
 import { accessibleSites, type Actor } from "@/lib/auth/access";
-import { ForbiddenError } from "@/lib/errors";
+import { ForbiddenError, SlugConflictError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { RESERVED_SLUGS, slugify } from "@/lib/slug";
 import { deleteFile } from "@/lib/storage";
 import type { CreateSiteInput, UpdateSiteInput } from "@/lib/validation/site";
 
@@ -30,27 +31,54 @@ export async function createSite(
 ): Promise<Site> {
   assertAdmin(actor);
 
-  return prisma.site.create({ data: input });
+  // Adres powstaje z nazwy. Zajęty dostaje kolejny numer: kwiaciarnia-2.
+  // Miejsce na numer mieści się w limicie 100 znaków adresu.
+  const base = slugify(input.name).slice(0, 90).replace(/-$/, "") || "witryna";
+  for (let number = 1; ; number++) {
+    const slug = number === 1 ? base : `${base}-${number}`;
+    if (RESERVED_SLUGS.includes(slug)) continue;
+
+    try {
+      return await prisma.site.create({ data: { ...input, slug } });
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+    }
+  }
 }
 
-// Klient zmienia ustawienia swojej witryny, ale jej nazwę tylko administrator.
+function isUniqueViolation(error: unknown) {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2002"
+  );
+}
+
+// Klient zmienia ustawienia swojej witryny, ale nazwę i adres tylko
+// administrator.
 export async function updateSite(
   actor: Actor,
   id: string,
   input: UpdateSiteInput,
 ): Promise<Site | null> {
-  if (input.name !== undefined) assertAdmin(actor);
+  if (input.name !== undefined || input.slug !== undefined) assertAdmin(actor);
 
   const { openingHours, ...data } = input;
-  const [site] = await prisma.site.updateManyAndReturn({
-    where: { id, AND: accessibleSites(actor) },
-    data: {
-      ...data,
-      ...(openingHours !== undefined && {
-        openingHours: openingHours ?? Prisma.DbNull,
-      }),
-    },
-  });
+  const [site] = await prisma.site
+    .updateManyAndReturn({
+      where: { id, AND: accessibleSites(actor) },
+      data: {
+        ...data,
+        ...(openingHours !== undefined && {
+          openingHours: openingHours ?? Prisma.DbNull,
+        }),
+      },
+    })
+    .catch((error) => {
+      if (input.slug && isUniqueViolation(error)) {
+        throw new SlugConflictError(input.slug);
+      }
+      throw error;
+    });
   return site ?? null;
 }
 

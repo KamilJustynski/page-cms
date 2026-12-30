@@ -1,5 +1,7 @@
 import * as z from "zod";
 import { SiteColor, SiteShape } from "@/generated/prisma/enums";
+import { RESERVED_SLUGS } from "@/lib/slug";
+import { slugSchema } from "./page";
 
 const nameSchema = z
   .string()
@@ -40,6 +42,9 @@ const textSchema = (label: string) =>
 export const updateSiteSchema = z
   .object({
     name: nameSchema,
+    slug: slugSchema.refine((slug) => !RESERVED_SLUGS.includes(slug), {
+      message: "This slug is reserved",
+    }),
     phone: z
       .string()
       .trim()
@@ -68,6 +73,7 @@ export const siteSchema = z
   .object({
     id: z.uuid(),
     name: z.string(),
+    slug: z.string(),
     phone: z.string().nullable(),
     email: z.string().nullable(),
     street: z.string().nullable(),
