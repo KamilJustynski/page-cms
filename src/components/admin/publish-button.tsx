@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { MESSAGE_VISIBLE_MS } from "@/hooks/use-message";
 import { apiRequest, generalErrorMessage } from "@/lib/http/api-client";
 import { pageSchema, type Status } from "@/lib/validation/page";
 import { useNavigationGuard } from "./navigation-guard";
@@ -37,7 +38,7 @@ export function PublishButton({
   // Po zapisaniu bloków ta uwaga jest nieaktualna, więc sama znika.
   useEffect(() => {
     if (error !== UNSAVED) return;
-    const timer = setTimeout(() => setError(""), 5000);
+    const timer = setTimeout(() => setError(""), MESSAGE_VISIBLE_MS);
     return () => clearTimeout(timer);
   }, [error]);
 

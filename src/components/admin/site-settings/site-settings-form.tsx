@@ -6,6 +6,7 @@ import type * as z from "zod";
 import type { SiteColor, SiteShape } from "@/generated/prisma/enums";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MESSAGE_VISIBLE_MS } from "@/hooks/use-message";
 import { apiRequest, generalErrorMessage } from "@/lib/http/api-client";
 import {
   siteSchema,
@@ -45,8 +46,6 @@ const contactFields = [
   { id: "postalCode", label: "Kod pocztowy", type: "text" },
   { id: "city", label: "Miejscowość", type: "text" },
 ] as const;
-
-const MESSAGE_VISIBLE_MS = 4000;
 
 type TextField = "name" | "slug" | (typeof contactFields)[number]["id"];
 

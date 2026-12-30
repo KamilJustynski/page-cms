@@ -25,6 +25,7 @@ import { cn } from "cn";
 import { ArrowDownIcon, ArrowUpIcon, GripVerticalIcon } from "lucide-react";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
+import { useMessage } from "@/hooks/use-message";
 import { apiRequest, generalErrorMessage } from "@/lib/http/api-client";
 import { pageSchema, type Status } from "@/lib/validation/page";
 import { DeletePageButton } from "./delete-page-button";
@@ -167,7 +168,7 @@ type Props = {
 export function PagesTable({ siteId, pages, sortable }: Props) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState({ text: "", error: false });
+  const [message, setMessage] = useMessage();
   const [refreshing, startRefresh] = useTransition();
   // Kolejność widoczna od upuszczenia, aż dojdą dane pobrane po zapisie.
   const [moved, setMoved] = useState<string[] | null>(null);

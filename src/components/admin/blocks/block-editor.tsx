@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { SectionTitleLayout } from "@/generated/prisma/enums";
+import { MESSAGE_VISIBLE_MS, useMessage } from "@/hooks/use-message";
 import { apiRequest, generalErrorMessage } from "@/lib/http/api-client";
 import type { PublicBlock } from "@/lib/repositories/public-site";
 import { PHOTO_MAX_BYTES } from "@/lib/image";
@@ -104,9 +105,9 @@ export function BlockEditor({ siteId, page, initialBlocks }: Props) {
   );
   const [selectedKey, setSelectedKey] = useState(items[0]?.key ?? null);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [orderMessage, setOrderMessage] = useState({ text: "", error: false });
+  const [orderMessage, setOrderMessage] = useMessage();
   const [titleLayout, setTitleLayout] = useState(page.titleLayout);
-  const [titleMessage, setTitleMessage] = useState({ text: "", error: false });
+  const [titleMessage, setTitleMessage] = useMessage();
 
   // Odpowiedź z API przychodzi po czasie, więc potrzebuje aktualnej listy,
   // a nie tej z chwili kliknięcia.
@@ -278,14 +279,21 @@ export function BlockEditor({ siteId, page, initialBlocks }: Props) {
     const current = latest.current.find(({ key }) => key === item.key);
     const unchanged = current?.content === item.content;
 
+    const notice = { text: "Zapisano.", error: false };
+
     updateItem(item.key, {
       saving: false,
       ...(unchanged && {
         content: { type, data } as CreateBlockInput,
         dirty: false,
-        notice: { text: "Zapisano.", error: false },
+        notice,
       }),
     });
+    setTimeout(() => {
+      // Nowszy komunikat ma własny czas.
+      const latestItem = latest.current.find(({ key }) => key === item.key);
+      if (latestItem?.notice === notice) updateItem(item.key, { notice: null });
+    }, MESSAGE_VISIBLE_MS);
     router.refresh();
   }
 
