@@ -13,10 +13,20 @@ import { RichTextForm } from "./rich-text-form";
 
 export type FieldErrors = Partial<Record<string, string>>;
 
+// Wgrywaniem zajmuje się edytor, więc trwa ono także po przejściu do innego
+// bloku.
+export type PhotoUpload = {
+  pending: boolean;
+  error: string;
+  start: (file: File) => void;
+};
+
 export type BlockFormProps<Data> = {
+  photoUpload: PhotoUpload;
   data: Data;
   errors: FieldErrors;
-  onChange: (data: Data) => void;
+  // Funkcja dostaje aktualną treść, także gdy zmiana przychodzi z opóźnieniem.
+  onChange: (data: Data | ((current: Data) => Data)) => void;
 };
 
 type BlockData<Type extends BlockType> = Extract<
@@ -56,8 +66,7 @@ export const blockTypes: {
         default: "Tekst może mieć najwyżej 300 znaków.",
       },
       image: {
-        default:
-          "Podaj pełny adres (https://…) albo ścieżkę zaczynającą się od „/”.",
+        default: "Podaj pełny adres (https://…) albo wgraj zdjęcie.",
       },
     },
     Form: HeroForm,

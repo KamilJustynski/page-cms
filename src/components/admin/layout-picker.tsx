@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "cn";
 
 type Option<Value extends string> = {
   value: Value;
@@ -30,7 +31,12 @@ export function LayoutPicker<Value extends string>({
       aria-describedby={hint ? `${name}-hint` : undefined}
     >
       <legend className="mb-2 text-sm font-medium">{legend}</legend>
-      <div className="grid grid-cols-3 gap-2">
+      <div
+        className={cn(
+          "grid gap-2",
+          options.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3",
+        )}
+      >
         {options.map((option) => (
           <label
             key={option.value}

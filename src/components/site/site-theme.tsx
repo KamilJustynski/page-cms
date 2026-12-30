@@ -26,7 +26,7 @@ export function SiteTheme({
     <div
       data-shape={shape}
       style={theme}
-      className="flex min-h-dvh flex-col bg-ground font-sans text-[1.0625rem] text-ink"
+      className="flex min-h-dvh flex-col @container bg-ground font-sans text-[1.0625rem] text-ink"
     >
       {children}
     </div>

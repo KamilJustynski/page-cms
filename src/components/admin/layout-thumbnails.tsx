@@ -52,6 +52,15 @@ export const heroThumbnails: Record<HeroLayout, ReactNode> = {
       {lines(40, 21, 26, 3)}
     </Thumbnail>
   ),
+  background: (
+    <Thumbnail>
+      <rect className={photo} width={72} height={44} />
+      <g className="fill-white">
+        <rect x={6} y={14} width={30} height={4.5} rx={1} />
+        {lines(6, 23, 26, 2)}
+      </g>
+    </Thumbnail>
+  ),
 };
 
 export const textThumbnail = (

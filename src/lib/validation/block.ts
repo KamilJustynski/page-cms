@@ -3,7 +3,12 @@ import { pageParamsSchema } from "./page";
 
 const imageSchema = z.union([z.url(), z.string().startsWith("/")]);
 
-export const heroLayoutSchema = z.enum(["opening", "photoRight", "photoLeft"]);
+export const heroLayoutSchema = z.enum([
+  "opening",
+  "photoRight",
+  "photoLeft",
+  "background",
+]);
 
 export const heroDataSchema = z
   .object({

@@ -4,7 +4,7 @@ import type { PublicSection } from "@/lib/repositories/public-site";
 export type PreviewSection = Pick<
   PublicSection,
   "slug" | "title" | "titleLayout" | "blocks"
->;
+> & { lead: boolean };
 
 // Rozmowa panelu z ramką podglądu.
 export type ToPreview = {

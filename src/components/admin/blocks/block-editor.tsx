@@ -15,6 +15,7 @@ import {
 import type { SectionTitleLayout } from "@/generated/prisma/enums";
 import { apiRequest, generalErrorMessage } from "@/lib/http/api-client";
 import type { PublicBlock } from "@/lib/repositories/public-site";
+import { PHOTO_MAX_BYTES } from "@/lib/image";
 import {
   blockSchema,
   heroDataSchema,
@@ -22,6 +23,7 @@ import {
   type CreateBlockInput,
 } from "@/lib/validation/block";
 import { pageSchema } from "@/lib/validation/page";
+import { photoSchema } from "@/lib/validation/site";
 import { ConfirmDeleteButton } from "../confirm-delete-button";
 import { LayoutPicker } from "../layout-picker";
 import { titleThumbnails } from "../layout-thumbnails";
@@ -36,6 +38,12 @@ import {
 } from "./block-types";
 import { SectionPreview } from "./section-preview";
 
+const uploadErrors: Partial<Record<string, string>> = {
+  FILE_TOO_LARGE: "Zdjęcie jest za duże. Może mieć najwyżej 10 MB.",
+  UNSUPPORTED_FILE:
+    "Nie udało się odczytać zdjęcia. Wybierz PNG, JPG lub WebP, do 64 megapikseli.",
+  NOT_FOUND: "Ta witryna nie istnieje albo nie masz już do niej dostępu.",
+};
 const BLOCK_NOT_FOUND = "Ten blok już nie istnieje. Odśwież stronę.";
 
 const titleLayouts = [
@@ -71,6 +79,8 @@ type Props = {
     title: string;
     titleLayout: SectionTitleLayout;
     hasSubpage: boolean;
+    // Pierwsza na stronie głównej, więc jej tło jest wyższe.
+    lead: boolean;
   };
   initialBlocks: (CreateBlockInput & { id: string })[];
 };
@@ -87,6 +97,8 @@ export function BlockEditor({ siteId, page, initialBlocks }: Props) {
       content,
       dirty: false,
       saving: false,
+      uploading: false,
+      uploadError: "",
       notice: null,
     })),
   );
@@ -107,7 +119,7 @@ export function BlockEditor({ siteId, page, initialBlocks }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const selected = items.find((item) => item.key === selectedKey);
-  useUnsavedChanges(items.some((item) => item.dirty));
+  useUnsavedChanges(items.some((item) => item.dirty || item.uploading));
 
   const previewSection = useMemo(
     () => ({
@@ -115,8 +127,9 @@ export function BlockEditor({ siteId, page, initialBlocks }: Props) {
       title: page.title,
       titleLayout,
       blocks: items.map(toPreviewBlock),
+      lead: page.lead || page.hasSubpage,
     }),
-    [page.slug, page.title, titleLayout, items],
+    [page, titleLayout, items],
   );
 
   function update(next: BlockItem[]) {
@@ -159,20 +172,63 @@ export function BlockEditor({ siteId, page, initialBlocks }: Props) {
         content,
         dirty: true,
         saving: false,
+        uploading: false,
+        uploadError: "",
         notice: null,
       },
     ]);
     select(key);
   }
 
-  function change(item: BlockItem, data: CreateBlockInput["data"]) {
-    const content = { type: item.content.type, data } as CreateBlockInput;
-    updateItem(item.key, { content, dirty: true, notice: null });
+  function change(
+    key: string,
+    next:
+      | CreateBlockInput["data"]
+      | ((current: CreateBlockInput["data"]) => CreateBlockInput["data"]),
+  ) {
+    const content = latest.current.find((item) => item.key === key)?.content;
+    // Blok mógł zniknąć, zanim wgrało się zdjęcie.
+    if (!content) return;
+    const data = typeof next === "function" ? next(content.data) : next;
+    updateItem(key, {
+      content: { type: content.type, data } as CreateBlockInput,
+      uploadError: "",
+      dirty: true,
+      notice: null,
+    });
+  }
+
+  async function uploadPhoto(key: string, file: File) {
+    if (file.size > PHOTO_MAX_BYTES) {
+      updateItem(key, { uploadError: uploadErrors.FILE_TOO_LARGE });
+      return;
+    }
+
+    updateItem(key, { uploading: true, uploadError: "", notice: null });
+    const result = await apiRequest(
+      photoSchema,
+      `/api/v1/sites/${siteId}/photos`,
+      "POST",
+      file,
+    );
+    updateItem(key, { uploading: false });
+
+    if (result.ok) {
+      const { url } = result.data;
+      change(key, (current) => ({ ...current, image: url }));
+      return;
+    }
+    updateItem(key, {
+      uploadError:
+        uploadErrors[result.problem?.code ?? ""] ??
+        generalErrorMessage(result.problem),
+    });
   }
 
   async function save(event: FormEvent, item: BlockItem) {
     event.preventDefault();
-    if (item.saving) return;
+    // Bez zdjęcia, które właśnie się wgrywa, blok zapisałby się niepełny.
+    if (item.saving || item.uploading) return;
     setErrors({});
     updateItem(item.key, { notice: null });
 
@@ -478,16 +534,21 @@ export function BlockEditor({ siteId, page, initialBlocks }: Props) {
               )}
 
               <definition.Form
+                photoUpload={{
+                  pending: selected.uploading,
+                  error: selected.uploadError,
+                  start: (file) => uploadPhoto(selected.key, file),
+                }}
                 data={selected.content.data}
                 errors={errors}
-                onChange={(data) => change(selected, data)}
+                onChange={(data) => change(selected.key, data)}
               />
 
               <div className="flex flex-wrap items-center gap-3 border-t pt-4">
                 <Button
                   type="submit"
                   size="lg"
-                  disabled={selected.saving}
+                  disabled={selected.saving || selected.uploading}
                   focusableWhenDisabled
                   className="aria-disabled:opacity-50"
                 >
@@ -496,7 +557,9 @@ export function BlockEditor({ siteId, page, initialBlocks }: Props) {
                 <span role="status" className="text-sm text-muted-foreground">
                   {selected.notice && !selected.notice.error
                     ? selected.notice.text
-                    : selected.dirty && "Niezapisane zmiany"}
+                    : selected.uploading
+                      ? "Wgrywanie zdjęcia…"
+                      : selected.dirty && "Niezapisane zmiany"}
                 </span>
               </div>
             </form>

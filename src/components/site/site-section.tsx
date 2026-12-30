@@ -29,7 +29,7 @@ function Heading({
 }
 
 const heroLayouts: Record<
-  HeroData["layout"],
+  Exclude<HeroData["layout"], "background">,
   { heading: string; photoSide: string; photo: string }
 > = {
   opening: {
@@ -51,17 +51,66 @@ const heroLayouts: Record<
 
 function Hero({
   data,
-  eager,
+  lead,
   headingLevel,
   headingId,
   more,
 }: {
   data: HeroData;
-  eager: boolean;
+  // Pierwszy na stronie, więc jego zdjęcie ma się wczytać od razu.
+  lead: boolean;
   headingLevel: HeadingLevel;
   headingId?: string;
   more: ReactNode;
 }) {
+  // Adres zdjęcia może prowadzić do dowolnego serwera, a `next/image`
+  // przyjmuje tylko serwery znane z konfiguracji.
+  const photo = (className: string) =>
+    data.image && (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={data.image}
+        alt=""
+        loading={lead ? "eager" : "lazy"}
+        fetchPriority={lead ? "high" : undefined}
+        className={`w-full object-cover ${className}`}
+      />
+    );
+
+  if (data.layout === "background") {
+    return (
+      <div
+        // Sięga krawędzi okna, choć sekcja ma ograniczoną szerokość.
+        className={`relative mx-[calc(50%-50cqw)] flex w-[100cqw] items-center py-16 ${
+          lead
+            ? "min-h-[clamp(28rem,50vw,44rem)]"
+            : "min-h-[clamp(22rem,36vw,32rem)]"
+        } ${data.image ? "bg-ink text-white [&_:focus-visible]:outline-white" : "bg-accent text-on-accent [&_:focus-visible]:outline-on-accent"}`}
+      >
+        {photo("absolute inset-0 h-full")}
+        {data.image && (
+          // Biały tekst ma być czytelny także na jasnym zdjęciu.
+          <div className="absolute inset-0 bg-black/60 lg:bg-transparent lg:bg-linear-to-r lg:from-black/70 lg:via-black/60 lg:via-65% lg:to-black/20" />
+        )}
+        <div className="wrap relative">
+          <div className="flex max-w-2xl flex-col items-start gap-7">
+            <Heading
+              level={headingLevel}
+              id={headingId}
+              className={lead ? "heading-1 max-w-full" : "heading-2 max-w-full"}
+            >
+              {data.title}
+            </Heading>
+            <p className="max-w-[46ch] text-xl/8 text-pretty wrap-break-word whitespace-pre-line">
+              {data.text}
+            </p>
+            {more}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const layout = heroLayouts[data.layout];
 
   return (
@@ -77,16 +126,7 @@ function Hero({
       </div>
       {data.image && (
         <div className={`min-w-0 flex-[1_1_20rem] ${layout.photoSide}`}>
-          {/* Adres zdjęcia może prowadzić do dowolnego serwera, a `next/image`
-              przyjmuje tylko serwery znane z konfiguracji. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={data.image}
-            alt=""
-            loading={eager ? "eager" : "lazy"}
-            fetchPriority={eager ? "high" : undefined}
-            className={`w-full object-cover ${layout.photo}`}
-          />
+          {photo(layout.photo)}
         </div>
       )}
     </div>
@@ -124,10 +164,18 @@ export function SiteSection({
   const headingId = `_tytul_${slug}`;
   const blockHeading = blockIsHeading(section);
 
+  const [opening] = blocks;
+  const startsWithBackground =
+    opening?.type === "hero" && opening.data.layout === "background";
+  // Kolor firmy mógłby zniknąć na zdjęciu albo na tle w tym samym kolorze.
+  const moreColors = startsWithBackground
+    ? "bg-ground text-ink"
+    : "bg-accent text-on-accent";
+
   const more = moreHref && (
     <Link
       href={moreHref}
-      className="inline-flex min-h-13 items-center rounded-button bg-accent px-7.5 font-medium text-on-accent underline-offset-4 hover:underline"
+      className={`inline-flex min-h-13 items-center rounded-button px-7.5 font-medium underline-offset-4 hover:underline ${moreColors}`}
     >
       Zobacz więcej
       <span className="sr-only">: {title}</span>
@@ -142,7 +190,7 @@ export function SiteSection({
       return (
         <Hero
           data={block.data}
-          eager={lead && first}
+          lead={lead && first}
           headingLevel={
             isHeading ? headingLevel : ((headingLevel + 1) as HeadingLevel)
           }
@@ -176,7 +224,8 @@ export function SiteSection({
 
   // `data-block`: podgląd w panelu rozpoznaje po tym kliknięty blok.
   const content =
-    titleLayout === "beside" ? (
+    // Tło zajmuje całą szerokość, więc tytuł mieści się tylko nad nim.
+    titleLayout === "beside" && !startsWithBackground ? (
       <div className="flex flex-col gap-16">
         {blocks.map((block, index) =>
           index > 0 && block.type === "hero" ? (
@@ -214,7 +263,12 @@ export function SiteSection({
     <section
       id={slug}
       aria-labelledby={headingId}
-      className="wrap scroll-mt-8 first-of-type:pt-[clamp(1rem,2.5vw,2.25rem)]"
+      className={`wrap scroll-mt-8 ${
+        // Tło na początku strony styka się z nagłówkiem.
+        startsWithBackground && blockHeading
+          ? ""
+          : "first-of-type:pt-[clamp(1rem,2.5vw,2.25rem)]"
+      }`}
     >
       {content}
     </section>

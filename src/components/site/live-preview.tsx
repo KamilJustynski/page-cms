@@ -58,7 +58,11 @@ export function LivePreview() {
         <style>{`[data-block="${CSS.escape(selectedId)}"]{outline:2px dashed var(--accent)!important}`}</style>
       )}
       {state.section.blocks.length > 0 ? (
-        <SiteSection section={state.section} lead headingLevel={2} />
+        <SiteSection
+          section={state.section}
+          lead={state.section.lead}
+          headingLevel={2}
+        />
       ) : (
         <p className="wrap py-10 text-lg text-muted">
           Tu zobaczysz sekcję, gdy dodasz pierwszy blok.

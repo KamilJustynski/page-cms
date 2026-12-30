@@ -97,3 +97,8 @@ export const siteParamsSchema = z.object({
 export type OpeningHours = z.infer<typeof openingHoursSchema>;
 export type CreateSiteInput = z.infer<typeof createSiteSchema>;
 export type UpdateSiteInput = z.infer<typeof updateSiteSchema>;
+
+// Odpowiedź po wgraniu zdjęcia: adres do wpisania w bloku.
+export const photoSchema = z
+  .object({ url: z.string() })
+  .meta({ id: "UploadedPhoto" });

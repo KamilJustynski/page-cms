@@ -7,6 +7,7 @@ import { ViewSiteLink } from "@/components/admin/view-site-link";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { listBlocks } from "@/lib/repositories/blocks";
+import { searchPages } from "@/lib/repositories/pages";
 import { createBlockSchema } from "@/lib/validation/block";
 import { requireAdminSite } from "../../../require-admin-site";
 import { requireAdminPage } from "../require-admin-page";
@@ -19,7 +20,15 @@ export default async function EditPagePage({
   const { siteId, id } = await params;
   const { actor, page } = await requireAdminPage(siteId, id);
   const { site } = await requireAdminSite(siteId);
-  const blocks = await listBlocks(actor, id);
+  const [blocks, pages] = await Promise.all([
+    listBlocks(actor, id),
+    searchPages(actor, siteId, { query: "", status: undefined }),
+  ]);
+  const first = pages.find(
+    (other) =>
+      other.id === page.id ||
+      (other.status === "published" && other._count.blocks > 0),
+  );
 
   return (
     <>
@@ -52,6 +61,7 @@ export default async function EditPagePage({
           title: page.title,
           titleLayout: page.titleLayout,
           hasSubpage: page.hasSubpage,
+          lead: first?.id === page.id,
         }}
         initialBlocks={blocks.map(({ id, type, data }) => ({
           id,

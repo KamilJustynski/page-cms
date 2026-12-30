@@ -317,7 +317,7 @@ test("zmiana tytułu bloku zostawia jego układ, a brak układu ma wartość dom
   }))!;
   const created = (await createBlock(admin, id, {
     type: "hero",
-    data: { ...hero.data, layout: "opening" },
+    data: { ...hero.data, layout: "background" },
   }))!;
 
   const update = updateBlockSchema.parse({
@@ -328,7 +328,7 @@ test("zmiana tytułu bloku zostawia jego układ, a brak układu ma wartość dom
   assert.deepEqual(updated?.data, {
     title: "Nowy",
     text: "Tekst",
-    layout: "opening",
+    layout: "background",
   });
 
   const old = createBlockSchema.parse({
