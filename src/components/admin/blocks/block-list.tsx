@@ -32,6 +32,8 @@ export type BlockItem = {
   content: CreateBlockInput;
   dirty: boolean;
   saving: boolean;
+  uploading: boolean;
+  uploadError: string;
   // Wynik ostatniego zapisu. Należy do bloku, bo odpowiedź może przyjść,
   // gdy otwarta jest już inna.
   notice: { text: string; error: boolean } | null;

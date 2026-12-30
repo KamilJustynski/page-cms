@@ -153,3 +153,19 @@
     }
   }
 }
+
+/* Podgląd sekcji trzyma się dołu okna, gdy zostaje dość miejsca na formularz.
+   Odstęp przewijania odsłania pole, które dostało fokus pod podglądem. */
+@media (min-width: 64rem) and (min-height: 44rem) {
+  .preview-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+  }
+  html:has(.preview-dock) {
+    scroll-padding-bottom: 5rem;
+  }
+  html:has(.preview-dock[data-open="true"]) {
+    scroll-padding-bottom: calc(max(40vh, 16rem) + 5rem);
+  }
+}

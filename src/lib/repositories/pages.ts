@@ -86,7 +86,7 @@ export async function createPage(
   siteId: string,
   page: CreatePageInput,
 ): Promise<Page | null> {
-  const { slug, title, status = "draft", hasSubpage } = page;
+  const { status = "draft", ...data } = page;
 
   if (!(await getSiteById(actor, siteId))) return null;
 
@@ -98,14 +98,14 @@ export async function createPage(
     const position = (last._max.position ?? -1) + 1;
 
     return await prisma.page.create({
-      data: { siteId, slug, title, status, hasSubpage, position },
+      data: { ...data, siteId, status, position },
     });
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      throw new SlugConflictError(slug);
+      throw new SlugConflictError(page.slug);
     }
     throw error;
   }
@@ -125,7 +125,7 @@ export async function patchPage(
   id: string,
   updates: UpdatePageInput,
 ): Promise<Page | null> {
-  const { slug, title, status, hasSubpage } = updates;
+  const { slug } = updates;
 
   try {
     return await prisma.page.update({
@@ -138,7 +138,7 @@ export async function patchPage(
           OR: [{ slug }, { status: { not: "published" } }],
         }),
       },
-      data: { slug, title, status, hasSubpage },
+      data: updates,
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {

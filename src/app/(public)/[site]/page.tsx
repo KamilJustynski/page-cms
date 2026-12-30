@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SiteSection } from "@/components/site/site-section";
-import {
-  getPublicSite,
-  type PublicSection,
-} from "@/lib/repositories/public-site";
+import { blockIsHeading, SiteSection } from "@/components/site/site-section";
+import { getPublicSite } from "@/lib/repositories/public-site";
 
 export async function generateMetadata({
   params,
@@ -19,12 +16,11 @@ export async function generateMetadata({
   };
 }
 
-const startsWithHero = (section?: PublicSection) =>
-  section?.blocks[0]?.type === "hero";
-
 export default async function HomePage({ params }: PageProps<"/[site]">) {
   const site = (await getPublicSite((await params).site)) ?? notFound();
   const { sections, slug, name } = site;
+  // Główny nagłówek daje zwykle duży tytuł pierwszego bloku.
+  const visibleHeading = sections[0] && blockIsHeading(sections[0]);
 
   if (sections.length === 0) {
     return (
@@ -37,14 +33,13 @@ export default async function HomePage({ params }: PageProps<"/[site]">) {
 
   return (
     <>
-      {/* Główny nagłówek daje zwykle pierwsze zdjęcie z tekstem. */}
-      {!startsWithHero(sections[0]) && <h1 className="sr-only">{name}</h1>}
+      {!visibleHeading && <h1 className="sr-only">{name}</h1>}
       {sections.map((section, index) => (
         <SiteSection
           key={section.id}
           section={section}
           lead={index === 0}
-          headingLevel={index === 0 && startsWithHero(section) ? 1 : 2}
+          headingLevel={index === 0 && visibleHeading ? 1 : 2}
           moreHref={
             section.hasSubpage && section.blocks.length > 1
               ? `/${slug}/${section.slug}`

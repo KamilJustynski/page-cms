@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import sharp from "sharp";
 import { detectImage } from "@/lib/image";
+import { UnsupportedFileError } from "@/lib/errors";
+import { preparePhoto } from "@/lib/photo";
 import { getFile } from "@/lib/storage";
 import { updateSiteSchema } from "@/lib/validation/site";
 
@@ -47,4 +50,33 @@ test("godziny otwarcia obejmują siedem dni i mają właściwą kolejność", ()
   assert.ok(!accepts(week("8:00", "16:00")));
   assert.ok(!accepts(week("08:00", "24:00")));
   assert.ok(!accepts({ openingHours: [null] }));
+});
+
+test("zdjęcie jest obracane, zmniejszane i zapisywane jako WebP bez danych aparatu", async () => {
+  const create = { width: 3000, height: 1500, channels: 3 as const };
+  const original = await sharp({ create: { ...create, background: "red" } })
+    .jpeg()
+    .withMetadata({ orientation: 6 })
+    .toBuffer();
+
+  const result = await sharp(await preparePhoto(original)).metadata();
+  assert.equal(result.format, "webp");
+  assert.deepEqual([result.width, result.height], [1200, 2400]);
+  assert.equal(result.exif, undefined);
+
+  await assert.rejects(
+    preparePhoto(original.subarray(0, 60)),
+    UnsupportedFileError,
+  );
+  const huge = await sharp({
+    create: { ...create, width: 9000, height: 9000, background: "red" },
+  })
+    .png()
+    .toBuffer();
+  await assert.rejects(preparePhoto(huge), UnsupportedFileError);
+
+  await assert.rejects(
+    preparePhoto(new Uint8Array(Buffer.from("<svg/>"))),
+    UnsupportedFileError,
+  );
 });

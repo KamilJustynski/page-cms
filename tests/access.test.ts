@@ -33,11 +33,12 @@ import {
   updateSite,
 } from "@/lib/repositories/sites";
 import { getFile, saveFile } from "@/lib/storage";
+import { createBlockSchema, updateBlockSchema } from "@/lib/validation/block";
 
 const noFilters = { query: "", status: undefined };
 const hero = {
   type: "hero" as const,
-  data: { title: "Tytuł", text: "Tekst" },
+  data: { title: "Tytuł", text: "Tekst", layout: "photoRight" as const },
 };
 
 let admin: Actor;
@@ -306,4 +307,43 @@ test("odwiedzający widzi tylko opublikowane sekcje z blokami", async () => {
   );
   assert.equal(await getPublicSite("nie-ma"), null);
   assert.equal(await getPublicSite("\0"), null);
+});
+
+test("zmiana tytułu bloku zostawia jego układ, a brak układu ma wartość domyślną", async () => {
+  const { id } = (await createPage(admin, floristSite, {
+    title: "Układy",
+    slug: "uklady",
+    status: "published",
+  }))!;
+  const created = (await createBlock(admin, id, {
+    type: "hero",
+    data: { ...hero.data, layout: "background" },
+  }))!;
+
+  const update = updateBlockSchema.parse({
+    type: "hero",
+    data: { title: "Nowy" },
+  });
+  const updated = await patchBlock(admin, id, created.id, update);
+  assert.deepEqual(updated?.data, {
+    title: "Nowy",
+    text: "Tekst",
+    layout: "background",
+  });
+
+  const old = createBlockSchema.parse({
+    type: "hero",
+    data: { title: "Tytuł", text: "Tekst" },
+  });
+  assert.equal(old.type === "hero" && old.data.layout, "photoRight");
+
+  const page = await patchPage(admin, id, { titleLayout: "above" });
+  assert.equal(page?.title, "Układy");
+  assert.equal(page?.status, "published");
+
+  const { slug } = (await getSiteById(admin, floristSite))!;
+  const section = (await getPublicSite(slug))?.sections.find(
+    (item) => item.id === id,
+  );
+  assert.equal(section?.titleLayout, "above");
 });

@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { useMessage } from "@/hooks/use-message";
 import { apiRequest, generalErrorMessage } from "@/lib/http/api-client";
 import { IMAGE_MAX_BYTES, imageTypes } from "@/lib/image";
 import { siteSchema } from "@/lib/validation/site";
@@ -14,7 +15,7 @@ type Props = { siteId: string; initialLogo: string | null };
 export function LogoField({ siteId, initialLogo }: Props) {
   const router = useRouter();
   const [logo, setLogo] = useState(initialLogo);
-  const [message, setMessage] = useState({ text: "", error: false });
+  const [message, setMessage] = useMessage();
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
   const chooseRef = useRef<HTMLButtonElement>(null);

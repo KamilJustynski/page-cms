@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { ImageIcon, TypeIcon, type LucideIcon } from "lucide-react";
 import type * as z from "zod";
 import {
@@ -7,15 +7,26 @@ import {
   type CreateBlockInput,
   type UpdateBlockInput,
 } from "@/lib/validation/block";
+import { heroThumbnails, textThumbnail } from "../layout-thumbnails";
 import { HeroForm } from "./hero-form";
 import { RichTextForm } from "./rich-text-form";
 
 export type FieldErrors = Partial<Record<string, string>>;
 
+// Wgrywaniem zajmuje się edytor, więc trwa ono także po przejściu do innego
+// bloku.
+export type PhotoUpload = {
+  pending: boolean;
+  error: string;
+  start: (file: File) => void;
+};
+
 export type BlockFormProps<Data> = {
+  photoUpload: PhotoUpload;
   data: Data;
   errors: FieldErrors;
-  onChange: (data: Data) => void;
+  // Funkcja dostaje aktualną treść, także gdy zmiana przychodzi z opóźnieniem.
+  onChange: (data: Data | ((current: Data) => Data)) => void;
 };
 
 type BlockData<Type extends BlockType> = Extract<
@@ -26,6 +37,8 @@ type BlockData<Type extends BlockType> = Extract<
 type BlockDefinition<Data> = {
   label: string;
   icon: LucideIcon;
+  // Rysunek w menu „Dodaj blok”.
+  thumbnail: ReactNode;
   empty: Data;
   excerpt: (data: Data) => string;
   // Komunikat dla pola i kodu błędu Zod; `default` obejmuje pozostałe kody.
@@ -38,9 +51,10 @@ export const blockTypes: {
   [Type in BlockType]: BlockDefinition<BlockData<Type>>;
 } = {
   hero: {
-    label: "Baner",
+    label: "Zdjęcie z tekstem",
     icon: ImageIcon,
-    empty: { title: "", text: "" },
+    thumbnail: heroThumbnails.photoRight,
+    empty: { title: "", text: "", layout: "photoRight" },
     excerpt: (data) => data.title,
     messages: {
       title: {
@@ -52,8 +66,7 @@ export const blockTypes: {
         default: "Tekst może mieć najwyżej 300 znaków.",
       },
       image: {
-        default:
-          "Podaj pełny adres (https://…) albo ścieżkę zaczynającą się od „/”.",
+        default: "Podaj pełny adres (https://…) albo wgraj zdjęcie.",
       },
     },
     Form: HeroForm,
@@ -61,6 +74,7 @@ export const blockTypes: {
   richText: {
     label: "Tekst",
     icon: TypeIcon,
+    thumbnail: textThumbnail,
     empty: { html: "" },
     excerpt: (data) => htmlToText(data.html),
     messages: { html: { default: "Wpisz treść." } },

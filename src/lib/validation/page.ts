@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { PageStatus } from "@/generated/prisma/enums";
+import { PageStatus, SectionTitleLayout } from "@/generated/prisma/enums";
 
 export const statusEnum = z.enum(PageStatus);
 
@@ -26,6 +26,9 @@ export const createPageSchema = z
       description:
         "Show only the first block on the home page and all of them on a separate page",
     }),
+    titleLayout: z.enum(SectionTitleLayout).optional().meta({
+      description: "Where the title stands relative to the blocks",
+    }),
   })
   .meta({ id: "CreatePageInput" });
 
@@ -51,6 +54,7 @@ export const pageSchema = z
     status: statusEnum,
     position: z.int(),
     hasSubpage: z.boolean(),
+    titleLayout: z.enum(SectionTitleLayout),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })

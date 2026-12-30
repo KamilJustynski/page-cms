@@ -1,4 +1,6 @@
 export const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+// Zdjęcia prosto z telefonu są większe niż logo.
+export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
 export const imageTypes = {
   png: "image/png",

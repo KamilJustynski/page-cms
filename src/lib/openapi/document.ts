@@ -16,6 +16,7 @@ import {
 } from "@/lib/validation/block";
 import {
   createSiteSchema,
+  photoSchema,
   siteParamsSchema,
   siteSchema,
   updateSiteSchema,
@@ -172,6 +173,49 @@ export const openApiDocument = createDocument({
           },
           "404": {
             description: "No accessible site with this id",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "500": {
+            description: "Unexpected server error",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+        },
+      },
+    },
+    "/api/v1/sites/{siteId}/photos": {
+      post: {
+        summary: "Upload a photo for a block",
+        description:
+          "Shrinks the photo to at most 2400 px and stores it as WebP. Put the returned url in the `image` field of a hero block.",
+        security: [{ sessionCookie: [] }],
+        requestParams: { path: siteParamsSchema },
+        requestBody: {
+          description: "The raw image file, up to 10 MB",
+          content: { "image/png": {}, "image/jpeg": {}, "image/webp": {} },
+        },
+        responses: {
+          "201": {
+            description: "Photo saved",
+            content: { "application/json": { schema: photoSchema } },
+          },
+          "400": {
+            description: "Invalid site id",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "401": {
+            description: "Unauthorized",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "404": {
+            description: "No accessible site with this id",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "413": {
+            description: "The file is larger than 10 MB",
+            content: { "application/problem+json": { schema: problemSchema } },
+          },
+          "415": {
+            description: "The file is not a readable PNG, JPEG or WebP image",
             content: { "application/problem+json": { schema: problemSchema } },
           },
           "500": {

@@ -3,6 +3,13 @@ import { pageParamsSchema } from "./page";
 
 const imageSchema = z.union([z.url(), z.string().startsWith("/")]);
 
+export const heroLayoutSchema = z.enum([
+  "opening",
+  "photoRight",
+  "photoLeft",
+  "background",
+]);
+
 export const heroDataSchema = z
   .object({
     title: z
@@ -16,6 +23,7 @@ export const heroDataSchema = z
       .min(1, "Text is required")
       .max(300, "Text must be at most 300 characters"),
     image: imageSchema.optional(),
+    layout: heroLayoutSchema.default("photoRight"),
   })
   .meta({ id: "HeroData" });
 
@@ -39,7 +47,11 @@ export const updateBlockSchema = z
       data: heroDataSchema
         .partial()
         // `null` usuwa obrazek, pominięcie pola zostawia go bez zmian.
-        .extend({ image: imageSchema.nullable().optional() })
+        // Domyślny układ nie może nadpisać zapisanego przy zmianie innych pól.
+        .extend({
+          image: imageSchema.nullable().optional(),
+          layout: heroLayoutSchema.optional(),
+        })
         .refine((data) => Object.keys(data).length > 0, {
           message: "At least one field must be provided for update",
         }),
@@ -85,6 +97,7 @@ export const blockParamsSchema = pageParamsSchema.extend({
   blockId: z.uuid("Block id must be a valid UUID"),
 });
 
+export type HeroLayout = z.infer<typeof heroLayoutSchema>;
 export type HeroData = z.infer<typeof heroDataSchema>;
 export type RichTextData = z.infer<typeof richTextDataSchema>;
 export type CreateBlockInput = z.infer<typeof createBlockSchema>;

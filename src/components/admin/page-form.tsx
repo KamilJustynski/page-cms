@@ -199,6 +199,9 @@ export function PageForm({
             {errors.title}
           </p>
         )}
+        <p className="text-sm text-muted-foreground">
+          Nazwa w menu strony. Jej miejsce nad treścią wybierzesz przy blokach.
+        </p>
       </div>
 
       <div className="flex flex-col gap-2">

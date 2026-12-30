@@ -1,8 +1,8 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { PublicSite } from "@/lib/repositories/public-site";
-import { siteColors, siteShapes } from "@/lib/site-theme";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
+import { SiteTheme } from "./site-theme";
 
 export function SiteShell({
   site,
@@ -11,22 +11,8 @@ export function SiteShell({
   site: PublicSite;
   children: ReactNode;
 }) {
-  const color = siteColors[site.color];
-  const theme = {
-    "--ground": siteShapes[site.shape].background,
-    "--accent": color.accent,
-    "--on-accent": color.onAccent,
-    "--accent-ink": color.ink,
-    "--soft": color.soft,
-    "--soft-line": color.softLine,
-  } as CSSProperties;
-
   return (
-    <div
-      data-shape={site.shape}
-      style={theme}
-      className="flex min-h-dvh flex-col bg-ground font-sans text-[1.0625rem] text-ink"
-    >
+    <SiteTheme color={site.color} shape={site.shape}>
       <a
         href="#_tresc"
         className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10 focus:rounded-button focus:bg-ink focus:px-5 focus:py-3 focus:text-white"
@@ -51,6 +37,6 @@ export function SiteShell({
         {children}
       </main>
       <SiteFooter site={site} />
-    </div>
+    </SiteTheme>
   );
 }
